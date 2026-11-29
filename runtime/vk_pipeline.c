@@ -1605,9 +1605,10 @@ out:
 // thread of the draw that needs it (no link-time optimisation); the optimised pipeline is the job pipe_miss queued
 // (a monolithic build with the same modules), which replaces the fast one in the Pipe when done. Libraries and fast
 // pipelines live until vk_pipeline_shutdown.
-// Background build signalling, both with P.lock: work_cv wakes the pipeline workers, done_cv wakes threads waiting for a
-// pipeline or a stage library to be published.
-static PlatCond work_cv = PLAT_COND_INIT, done_cv = PLAT_COND_INIT;
+// Background build signalling, all with P.lock: work_cv wakes the pipeline workers, lib_cv wakes the urgent GPL
+// library workers (so plat_cond_signal(&work_cv) for A.head/A.low cannot wake a lib_worker that ignores A), and done_cv
+// wakes threads waiting for a pipeline or a stage library to be published.
+static PlatCond work_cv = PLAT_COND_INIT, lib_cv = PLAT_COND_INIT, done_cv = PLAT_COND_INIT;
 #define LIB_BUCKETS 1024
 enum { LIB_VI, LIB_PR, LIB_FS, LIB_FO };
 typedef struct Lib { struct Lib *next; uint64_t hash; VkPipeline pipe; uint32_t size; uint8_t pre, used, building, pad;
@@ -2150,7 +2151,7 @@ static void lib_worker(void *arg) {
     for (;;) {
         while (!U.head) {
             U.idle++;
-            plat_cond_wait(&work_cv, &P.lock);
+            plat_cond_wait(&lib_cv, &P.lock);
             U.idle--;
         }
         LibJob *lj = U.head;
@@ -2435,7 +2436,7 @@ static void lib_wait(const VkPipeState *s, const GKey *k, Layout *l, double end,
         U.tail = j;
         U.queued++, queued++;
     }
-    if (queued) plat_cond_broadcast(&work_cv);
+    if (queued) plat_cond_broadcast(&lib_cv), plat_cond_broadcast(&work_cv);
     double steal_at = now_ms() + 1.0;
     for (;;) {
         if (!b[0]->building && !b[1]->building) return;

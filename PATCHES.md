@@ -1,4 +1,4 @@
-# Upstream Attribution & Patch Notes (`0.5.4+889da4e7`)
+# Upstream Attribution & Patch Notes (`0.5.5+889da4e7`)
 
 ## Original Source & Licensing
 
@@ -149,6 +149,11 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Deadlock-proof `vk_be_program_release()`:** Guard wait loop with `&& (rq_n || r_busy)` so program release can never block when the async replay queue is empty.
   - **Shrine floor `R32_SFLOAT` feedback snapshot under chunked replay (`replay_workers > 0`):** Move per-draw feedback state (`fb_reads`, `fb_nreads`, `fb_reads_sig`, `fb_pass_snap`) into per-worker `VkExecDraw` (`ex->draw`), protect shared `feedback_copies` / `feedback_cutouts` with `fb_lock` and per-submission `owner`/`owner_fence`, and remove the `!ex->chunked` guard so shrine floor flickering black squares are fixed with full multi-worker parallel recording and ~8 MiB reused VRAM.
   - **Default `fast_load = 0`:** Disable automatic 120 fps loading-screen speedup by default (`cfg.c`, `totk.ini.example`) to avoid unnecessary transition frame-time spikes while keeping it available as an optional toggle.
+
+### 16. Fix 30-Second One-Shot Pipeline Hang under `pipe_wait = default` (`0.5.5`)
+- **Files:** `runtime/vk_pipeline.c`
+- **Root Cause:** `lib_worker()` threads waited on the shared `work_cv` condition variable while checking only `U.head`. When a non-GPL pipeline miss (such as a feedback-loop pass `k->fbl` during Ultrahand/Zonai attachment) queued a job onto `A.head` and called `plat_cond_signal(&work_cv)` without calling `lib_wait()`, a `lib_worker` could absorb the single wakeup, see `U.head == NULL`, and immediately sleep again—leaving all `pipe_worker` threads asleep while the render thread blocked for the full `ONESHOT_WAIT_MS` (`30,000 ms`) timeout.
+- **Fix:** Give `lib_worker()` its own `lib_cv` condition variable and broadcast both `lib_cv` and `work_cv` when `lib_wait()` queues urgent GPL library jobs to `U.head`, guaranteeing `pipe_miss()` / `promote()` signals on `work_cv` always wake a `pipe_worker`.
 
 ---
 
