@@ -753,27 +753,8 @@ static VkImageView null_attach_view(uint32_t w, uint32_t h, uint32_t layers, uin
     return a.view;
 }
 
-void vk_exec_pass_begin(VkExec *ex) {
-    if (ex->in_pass) return;
-    resolve_rt(ex);
-    vk_contact_pass_begin(ex);
-    vk_dlaa_pass(ex);   // DLAA runs before the bloom chain's first pass (vk_dlaa.c)
-    // Learned targets (VkTexImage.fb_learned) are attached in the feedback layout
-    VkImage want[9];
-    VkImageAspectFlags wasp[9];
-    int nwant = 0;
-    uint32_t fbl = 0;
-    for (uint32_t i = 0; i < 9; i++) {
-        const VkExecTarget *t = i < 8 ? &ex->color[i] : &ex->depth;
-        if ((i < 8 && i >= ex->pass_ncolor) || !t->image || !t->img || !t->img->fb_learned) continue;
-        fbl |= 1u << i;
-        if (has_image(want, nwant, t->image)) continue;
-        want[nwant] = t->image, wasp[nwant++] = i < 8 ? VK_IMAGE_ASPECT_COLOR_BIT : t->img->aspect;
-    }
-    barrier_to(ex, want, wasp, nwant);   // passes, clears, copies and dispatches see each other's results
-    ex->fbl_mask = fbl;
-    ex->fb_dirty = 0;
-    ex->pass_serial++;
+static void begin_rendering(VkExec *ex) {
+    uint32_t fbl = ex->fbl_mask;
     VkRenderingAttachmentInfo ca[8], da = {0}, sa = {0};
     uint32_t dummies = 0;   // null_attach: empty slots below this get a dummy (the pipelines' colorAttachmentCount)
     VkImageView dummy = VK_NULL_HANDLE;
@@ -796,7 +777,8 @@ void vk_exec_pass_begin(VkExec *ex) {
         ca[i].imageView = view_of(ex, t);
         ca[i].imageLayout = fbl >> i & 1 ? VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT : VK_IMAGE_LAYOUT_GENERAL;
         ca[i].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-        ca[i].storeOp = VK_ATTACHMENT_STORE_OP_STORE;    }
+        ca[i].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    }
     const VkExecTarget *d = &ex->depth;
     if (d->image) {
         VkRenderingAttachmentInfo a = {.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageView = view_of(ex, d),
@@ -829,6 +811,49 @@ void vk_exec_pass_begin(VkExec *ex) {
     ex->fr.passes++;
     ex->recorded++;
     ex->in_pass = 1;
+}
+
+void vk_exec_pass_begin(VkExec *ex) {
+    if (ex->in_pass) return;
+    resolve_rt(ex);
+    vk_contact_pass_begin(ex);
+    vk_dlaa_pass(ex);   // DLAA runs before the bloom chain's first pass (vk_dlaa.c)
+    // Learned targets (VkTexImage.fb_learned) are attached in the feedback layout
+    VkImage want[9];
+    VkImageAspectFlags wasp[9];
+    int nwant = 0;
+    uint32_t fbl = 0;
+    for (uint32_t i = 0; i < 9; i++) {
+        const VkExecTarget *t = i < 8 ? &ex->color[i] : &ex->depth;
+        if ((i < 8 && i >= ex->pass_ncolor) || !t->image || !t->img || !t->img->fb_learned) continue;
+        fbl |= 1u << i;
+        if (has_image(want, nwant, t->image)) continue;
+        want[nwant] = t->image, wasp[nwant++] = i < 8 ? VK_IMAGE_ASPECT_COLOR_BIT : t->img->aspect;
+    }
+    barrier_to(ex, want, wasp, nwant);   // passes, clears, copies and dispatches see each other's results
+    ex->fbl_mask = fbl;
+    ex->fb_dirty = 0;
+    ex->pass_serial++;
+    begin_rendering(ex);
+}
+
+void vk_exec_pass_pause(VkExec *ex) {
+    if (!ex->in_pass) return;
+    vk_exec_oq_pass_end(ex);
+    vkCmdEndRendering(ex->cb);
+    ex->recorded++;
+    ex->in_pass = 0;
+    if (ex->mark) {
+        uint64_t d = ex->fr.draws, d0 = ex->mark_draws0;
+        ex->mark->draws = (uint32_t)(d >= d0 ? d - d0 : d);
+        if (ex->mark->draws) vk_exec_draw_shaders(ex, &ex->mark->last[0], &ex->mark->last[1]);
+        vk_pass_mark_end(ex->cb, ex->mark);
+        ex->mark = NULL;
+    }
+}
+
+void vk_exec_pass_resume(VkExec *ex) {
+    if (!ex->in_pass) begin_rendering(ex);
 }
 
 void vk_exec_pass_end(VkExec *ex) {

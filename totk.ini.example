@@ -67,9 +67,9 @@
 # in a scene whose waits outlast it, at the cost of more switches between the two threads; async_preempt = 0 turns
 # the interrupt off.
 # ap_first_us = 250
-# Replay NVN submissions on their own thread, at most one frame behind the game, 0 or 1. Default: on. Helps where the
+# Replay NVN submissions on their own thread, at most one frame behind the game, 0 or 1. Default: off. Helps where the
 # game waits for the GPU; adds up to a frame of latency.
-# replay_async = 1
+# replay_async = 0
 # With replay_async on, queue an nvnMemoryPoolFinalize teardown in the replay queue instead of draining the queue first, 0 or 1.
 # Default: 1. 0 drains as before. No effect while replay_async is 0. Read at start.
 # replay_queue_pool_fini = 1

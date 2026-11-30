@@ -163,8 +163,7 @@ static void frame_limit_live(void) {
     else rt_log("frame rate: limit at the monitor's refresh rate (60 until the window measures it)");
 }
 
-uint64_t frame_step_cap_ns(void) {
-    frame_limit_live();
+static double target_hz(void) {
     double hz = limit_hz ? limit_hz : gfx_window_refresh_hz();
     if (hz < LIMIT_MIN_HZ) hz = 60;   // display rate unknown (no window yet)
     if (hz > LIMIT_MAX_HZ) hz = LIMIT_MAX_HZ;
@@ -173,13 +172,18 @@ uint64_t frame_step_cap_ns(void) {
     // while the last frame went out with a generated picture: a menu or a fade, which has none, keeps the whole limit.
     // The real-time step follows the game's presents (frame_step_present), so it is the drawn frames' interval.
     if (gfx_frame_gen_live()) hz = hz / 2 < LIMIT_MIN_HZ ? LIMIT_MIN_HZ : hz / 2;
+    if (fast_load_now() && hz < FAST_LOAD_HZ) hz = FAST_LOAD_HZ;
+    return hz;
+}
+
+uint64_t frame_step_cap_ns(void) {
+    frame_limit_live();
     int fl = fast_load_now();
     if (fl != fast_load_active) {
         fast_load_active = fl;
         sample_count = sample_next = 0;   // snap the 5-frame step average cleanly across the rate change
     }
-    if (fl && hz < FAST_LOAD_HZ) hz = FAST_LOAD_HZ;
-    return (uint64_t)(1e9 / hz + 0.5);
+    return (uint64_t)(1e9 / target_hz() + 0.5);
 }
 
 // The frame rate the limit gives, for the performance overlay: the setting, the monitor's rate for "display", 60 at
@@ -304,6 +308,9 @@ void frame_step_present(uint64_t display_ns, int interval) {
             for (unsigned i = 0; i < sample_count; i++) sum += samples[i];
             step = sum / sample_count;
             if (step < STEP_MIN_S) step = STEP_MIN_S;
+            // Snap to the exact target period when steady so sub-ms pacer jitter does not drift effect boundaries.
+            double target = 1.0 / target_hz();
+            if (fabs(step - target) <= 0.0015) step = target;
             step_store((float)step);
         }
     }

@@ -99,9 +99,9 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - Require `linear_format(e->key.d.format) == linear_format(src->key.d.format)` in `alias_compatible()`, matching `slot_resolve()` so same-format aliases (including sRGB/linear and swizzle views) keep working while cross-format pool reuse falls back cleanly to `init_new()`.
   - Clear `e` to `{0,0,0,0}` before `vkCmdCopyBufferToImage` in `alias_copy()` when `e` has more mip levels or array layers than `src` (and `vk_fix_zero() && !e->bound_to && !e->pub.mirrored && !format_compressed(e->f.vk)`), with `VK_PIPELINE_STAGE_2_CLEAR_BIT` included in the initial image barrier.
 
-### 10. Default `replay_async = 1` (`0.5.1`)
+### 10. Default `replay_async = 0` (reverted from `1` in `0.5.5+`)
 - **Files:** `runtime/cfg.c`, `totk.ini.example`
-- **Change:** Enable `replay_async = 1` by default so NVN submissions replay on their own thread for smoother frame pacing where the game waits for the GPU (`replay_async = 0` in `totk.ini` disables it).
+- **Change:** Keep `replay_async = 0` by default. With `sync_ahead = 1`, `barrier_merge = 1`, and `host_checkpoint = 1` already smoothing frame pacing, enabling `replay_async` by default adds an unnecessary extra frame of input latency (`replay_async = 1` in `totk.ini` remains available as an opt-in).
 
 ### 11. Non-Stalling Pipeline Cache Autosave & Cutscene Character Pop-In Fix (`0.5.2`)
 - **Files:** `runtime/vk_pipeline.c`, `runtime/vk_exec_draw.c`
@@ -154,6 +154,13 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
 - **Files:** `runtime/vk_pipeline.c`
 - **Root Cause:** `lib_worker()` threads waited on the shared `work_cv` condition variable while checking only `U.head`. When a non-GPL pipeline miss (such as a feedback-loop pass `k->fbl` during Ultrahand/Zonai attachment) queued a job onto `A.head` and called `plat_cond_signal(&work_cv)` without calling `lib_wait()`, a `lib_worker` could absorb the single wakeup, see `U.head == NULL`, and immediately sleep again—leaving all `pipe_worker` threads asleep while the render thread blocked for the full `ONESHOT_WAIT_MS` (`30,000 ms`) timeout.
 - **Fix:** Give `lib_worker()` its own `lib_cv` condition variable and broadcast both `lib_cv` and `work_cv` when `lib_wait()` queues urgent GPL library jobs to `U.head`, guaranteeing `pipe_miss()` / `promote()` signals on `work_cv` always wake a `pipe_worker`.
+
+### 17. Open-World R32F Feedback Flicker, Shrine Opening 1-Frame Blink & `replay_async = 0` Default (`0.5.6`)
+- **Files:** `runtime/vk_exec.h`, `runtime/vk_exec.c`, `runtime/vk_exec_draw.c`, `runtime/frame_rate.c`, `runtime/cfg.c`, `totk.ini.example`
+- **Fix:**
+  - **Open-world ground/object R32F feedback flicker & Shrine performance:** Reusing a single `fb_pass_snap` across an entire render pass caused ground/object/leaf overlays in the open world to sample stale linear depth, while taking full `vk_exec_barrier()` + `vk_exec_pass_begin()` copies on every draw caused frame drops inside Shrines. Added lightweight `vk_exec_pass_pause()` / `vk_exec_pass_resume()` with targeted `VkImageMemoryBarrier2` transitions (`COLOR_ATTACHMENT_OUTPUT` <-> `COPY` <-> `FRAGMENT_SHADER`) and kept fresh snapshots up to 12 copies per pass before reusing `fb_pass_snap`.
+  - **`realtime = 1` steady-FPS step snapping:** Added `target_hz()` in `runtime/frame_rate.c` and snapped the 5-frame rolling average in `frame_step_present()` to `1.0 / target_hz()` when within `1.5 ms`, eliminating the 1-frame Shrine doorway emitter blink under `realtime = 1` at locked frame rates while preserving dynamic stepping on frame drops.
+  - **`replay_async = 0` default:** Default `REPLAY_ASYNC` to `0` (`cfg.c`, `totk.ini.example`) to avoid an extra frame of input latency now that frame pacing is already smooth.
 
 ---
 

@@ -519,7 +519,7 @@ typedef struct VkExecDraw {
     struct { VkImage source; FeedbackCopy *copy; } fb_reads[8];        // R32_SFLOAT feedback snapshots active for this draw
     uint32_t fb_nreads;
     uint64_t fb_reads_sig;
-    struct { uint64_t sig, gen; VkImage image; FeedbackCopy *copy; } fb_pass_snap;
+    struct { uint64_t sig, gen; VkImage image; FeedbackCopy *copy; uint32_t copies; } fb_pass_snap;
 } VkExecDraw;
 
 static VkExecDraw *draw_new(VkExec *ex) {
@@ -1906,8 +1906,9 @@ static uint32_t feedback_snapshot(VkExec *ex, const GfxShader *fs, uint32_t mask
     int did_copy = 0;
     uint64_t sig = feedback_pass_sig(ex);
     typeof(D->fb_pass_snap) cached = D->fb_pass_snap;
-    if (on == 1 && cached.copy && cached.sig == sig && cached.copy->owner == D && cached.copy->owner_fence == ex->fence &&
-        cached.copy->gen == cached.gen && cached.copy->img.image)
+    uint32_t pass_copies = cached.sig == sig ? cached.copies : 0;
+    if (on == 1 && pass_copies >= 12 && cached.copy && cached.sig == sig && cached.copy->owner == D &&
+        cached.copy->owner_fence == ex->fence && cached.copy->gen == cached.gen && cached.copy->img.image)
         for (uint32_t e = elig; e; e &= e - 1) {
             uint32_t i = (uint32_t)__builtin_ctz(e);
             if (cached.image == ex->color[i].img->image) { cached.copy->used = clock; break; }
@@ -1916,7 +1917,7 @@ static uint32_t feedback_snapshot(VkExec *ex, const GfxShader *fs, uint32_t mask
         uint32_t i = (uint32_t)__builtin_ctz(e);
         const VkTexImage *src = ex->color[i].img;
         copied |= 1u << i;
-        if (on == 1 && cached.copy && cached.sig == sig && cached.image == src->image &&
+        if (on == 1 && pass_copies >= 12 && cached.copy && cached.sig == sig && cached.image == src->image &&
             cached.copy->owner == D && cached.copy->owner_fence == ex->fence &&
             cached.copy->gen == cached.gen && cached.copy->img.image) {
             D->fb_reads[D->fb_nreads++] = (typeof(D->fb_reads[0])){src->image, cached.copy};
@@ -1927,28 +1928,57 @@ static uint32_t feedback_snapshot(VkExec *ex, const GfxShader *fs, uint32_t mask
         for (uint32_t k = 0; k < D->fb_nreads; k++) if (D->fb_reads[k].source == src->image) found = 1;
         if (found) continue;
         FeedbackCopy *f = feedback_copy_get(ex, src, clock);
-        vk_exec_barrier(ex);   // end rendering and put attachments in GENERAL before the copy
-        VkImageMemoryBarrier2 ib = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
-            .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-            .srcAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT,
-            .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT, .dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
-            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = VK_IMAGE_LAYOUT_GENERAL,
-            .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-            .image = f->img.image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
-        VkDependencyInfo di = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &ib};
-        vkCmdPipelineBarrier2(ex->cb, &di);
+        if (!did_copy) vk_exec_pass_pause(ex);
+        VkImageLayout src_lay = (ex->fbl_mask >> i & 1) ? VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT
+                                                        : VK_IMAGE_LAYOUT_GENERAL;
+        VkImageMemoryBarrier2 pre[2] = {
+            {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+             .srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+             .srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+             .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT, .dstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
+             .oldLayout = src_lay, .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+             .image = src->image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}},
+            {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+             .srcStageMask = VK_PIPELINE_STAGE_2_NONE, .srcAccessMask = 0,
+             .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT, .dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+             .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED, .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+             .image = f->img.image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}},
+        };
+        VkDependencyInfo di_pre = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 2,
+                                   .pImageMemoryBarriers = pre};
+        vkCmdPipelineBarrier2(ex->cb, &di_pre);
         VkImageCopy region = {.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
             .dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .extent = {src->width, src->height, 1}};
         vkCmdCopyImage(ex->cb, src->image, VK_IMAGE_LAYOUT_GENERAL, f->img.image, VK_IMAGE_LAYOUT_GENERAL, 1, &region);
-        ex->recorded += 2;
+        VkImageMemoryBarrier2 post[2] = {
+            {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+             .srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT, .srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+             .dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, .dstAccessMask = VK_ACCESS_2_SHADER_SAMPLED_READ_BIT,
+             .oldLayout = VK_IMAGE_LAYOUT_GENERAL, .newLayout = VK_IMAGE_LAYOUT_GENERAL,
+             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+             .image = f->img.image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}},
+            {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+             .srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT, .srcAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
+             .dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+             .dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+             .oldLayout = VK_IMAGE_LAYOUT_GENERAL, .newLayout = src_lay,
+             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+             .image = src->image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}},
+        };
+        VkDependencyInfo di_post = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 2,
+                                    .pImageMemoryBarriers = post};
+        vkCmdPipelineBarrier2(ex->cb, &di_post);
+        ex->recorded += 3;
         did_copy = 1;
         if (__builtin_expect(dbg, 0)) fb_stat.copied++;
         D->fb_reads[D->fb_nreads++] = (typeof(D->fb_reads[0])){src->image, f};
-        if (on == 1) D->fb_pass_snap = (typeof(D->fb_pass_snap)){sig, f->gen, src->image, f};
+        if (on == 1) D->fb_pass_snap = (typeof(D->fb_pass_snap)){sig, f->gen, src->image, f, ++pass_copies};
     }
     if (__builtin_expect(dbg, 0)) feedback_note(ex, fs, mask, wmask, cut, blend, own, (int)copied);
     if (did_copy) {
-        vk_exec_pass_begin(ex);   // full barrier makes the copies visible to fragment sampling
+        vk_exec_pass_resume(ex);
         ex->fb_pass = ex->pass_serial;
     }
     if (D->fb_nreads) {
