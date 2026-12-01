@@ -1141,7 +1141,9 @@ static int water_lod_patch_bfsha(uint8_t *raw, size_t raw_n) {
         uint32_t qs = (wl_u32(kd + (size_t)qs_idx * 4) & qs_mask) >> qs_shift;
         uint32_t lod = (wl_u32(kd + (size_t)lod_idx * 4) & lod_mask) >> lod_shift;
         uint32_t def = (wl_u32(kd + (size_t)def_idx * 4) & def_mask) >> def_shift;
-        if (qs != 0 || lod == 0) continue;
+        // Remap mid-distance LOD 1 -> LOD 0 while keeping ultra-far LOD 2 vanilla so distant lakes
+        // viewed from Sky Islands do not z-fight against simplified far terrain LODs.
+        if (qs != 0 || lod != 1) continue;
         for (uint16_t s = 0; s < prog_cnt; s++) {
             const uint8_t *ks = raw + key_table + (size_t)s * stride * 4;
             if (((wl_u32(ks + (size_t)qs_idx * 4) & qs_mask) >> qs_shift) != 0) continue;

@@ -109,6 +109,14 @@ Requirements: as on Windows, plus Linux 6.7 or later and glibc 2.34 or later (Ub
 
 To update, run a newer setup on the same folder; saves and settings are kept. Settings are in the in-game menu and in `totk.ini` ([totk.ini.example](totk.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md).
 
+### Optional: Balanced Extended LOD Mod (Zero Game Assets Generator)
+
+To extend world/foliage/structure draw distance smoothly without distributing any game files, this fork provides a pure-RomFS generator script ([`tools/generate_balanced_lod.py`](tools/generate_balanced_lod.py)) and a ready-to-run Windows package (`Balanced-Extended-LOD-Generator.zip` on [Releases](../../releases/latest)):
+
+1. Download `Balanced-Extended-LOD-Generator.zip` from [Releases](../../releases/latest) and extract it into your TotK Recomp install folder (next to `totk.exe` and `build-kit/`).
+2. Double-click `Generate-Balanced-Extended-LOD.bat` (or run `build-kit\python\python.exe generate_balanced_lod.py`). It reads your local `romfs/romfs.bin`, patches `DisplayRadius`/`LoadRadius` in-place, and creates `mods/Balanced Extended LOD/`.
+3. Launch `totk.exe`, press **F1 → Mods**, and enable **Balanced Extended LOD** (toggle on/off anytime).
+
 ## Credits
 
 TotK Recomp builds on the projects below. What was taken from each, with its license, is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

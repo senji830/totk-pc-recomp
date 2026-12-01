@@ -519,7 +519,7 @@ typedef struct VkExecDraw {
     struct { VkImage source; FeedbackCopy *copy; } fb_reads[8];        // R32_SFLOAT feedback snapshots active for this draw
     uint32_t fb_nreads;
     uint64_t fb_reads_sig;
-    struct { uint64_t sig, gen; VkImage image; FeedbackCopy *copy; const GfxShader *fs; } fb_pass_snap;
+    struct { uint64_t sig; uint32_t copies; } fb_pass_snap;
     FeedbackCopy *fb_local_copy;
 } VkExecDraw;
 
@@ -1903,28 +1903,29 @@ static uint32_t feedback_snapshot(VkExec *ex, const GfxShader *fs, uint32_t mask
         fb_stat.draws++, fb_stat.cutout += (uint64_t)cut, fb_stat.blended += (uint64_t)blend;
         fb_stat.own += (uint64_t)own, fb_stat.eligible += (uint64_t)__builtin_popcount(elig);
     }
+    if (on == 1 && !cut && !blend && !own) {
+        if (__builtin_expect(dbg, 0)) {
+            fb_stat.skipped += (uint64_t)__builtin_popcount(elig);
+            feedback_note(ex, fs, mask, wmask, cut, blend, own, 0);
+        }
+        return 0;
+    }
+    uint64_t sig = feedback_pass_sig(ex);
+    uint32_t pass_copies = D->fb_pass_snap.sig == sig ? D->fb_pass_snap.copies : 0;
+    // Cap per-pass snapshots in mode 1 and fall back to live feedback_barrier (never stale snapshot reuse):
+    // Shrines use <= ~14 own-colour draws per pass (all get fresh snapshots -> no black squares), while dense
+    // open-world/sky passes avoid 100+ full-screen copies without sampling stale linear depth.
+    if (on == 1 && pass_copies >= 16) {
+        if (__builtin_expect(dbg, 0)) fb_stat.skipped += (uint64_t)__builtin_popcount(elig);
+        return 0;
+    }
     uint64_t clock = __atomic_add_fetch(&feedback_clock, 1, __ATOMIC_RELAXED);
     uint32_t copied = 0;
     int did_copy = 0;
-    uint64_t sig = feedback_pass_sig(ex);
-    typeof(D->fb_pass_snap) cached = D->fb_pass_snap;
-    if (on == 1 && cached.copy && cached.sig == sig && cached.fs == fs && cached.copy->owner == D &&
-        cached.copy->owner_fence == ex->fence && cached.copy->gen == cached.gen && cached.copy->img.image)
-        for (uint32_t e = elig; e; e &= e - 1) {
-            uint32_t i = (uint32_t)__builtin_ctz(e);
-            if (cached.image == ex->color[i].img->image) { cached.copy->used = clock; break; }
-        }
     for (uint32_t e = elig; e; e &= e - 1) {
         uint32_t i = (uint32_t)__builtin_ctz(e);
         const VkTexImage *src = ex->color[i].img;
         copied |= 1u << i;
-        if (on == 1 && cached.copy && cached.sig == sig && cached.fs == fs && cached.image == src->image &&
-            cached.copy->owner == D && cached.copy->owner_fence == ex->fence &&
-            cached.copy->gen == cached.gen && cached.copy->img.image) {
-            D->fb_reads[D->fb_nreads++] = (typeof(D->fb_reads[0])){src->image, cached.copy};
-            if (__builtin_expect(dbg, 0)) fb_stat.reused++;
-            continue;
-        }
         int found = 0;
         for (uint32_t k = 0; k < D->fb_nreads; k++) if (D->fb_reads[k].source == src->image) found = 1;
         if (found) continue;
@@ -1976,7 +1977,7 @@ static uint32_t feedback_snapshot(VkExec *ex, const GfxShader *fs, uint32_t mask
         did_copy = 1;
         if (__builtin_expect(dbg, 0)) fb_stat.copied++;
         D->fb_reads[D->fb_nreads++] = (typeof(D->fb_reads[0])){src->image, f};
-        if (on == 1) D->fb_pass_snap = (typeof(D->fb_pass_snap)){sig, f->gen, src->image, f, fs};
+        if (on == 1) D->fb_pass_snap = (typeof(D->fb_pass_snap)){sig, ++pass_copies};
     }
     if (__builtin_expect(dbg, 0)) feedback_note(ex, fs, mask, wmask, cut, blend, own, (int)copied);
     if (did_copy) {
@@ -2042,15 +2043,8 @@ static void feedback_barrier(VkExec *ex) {
 static void feedback_written(VkExec *ex, const VkPipeState *s) {
     if (vk_ctx()->feedback == VK_FEEDBACK_OFF) return;
     if (ex->depth.image && !(ex->fb_dirty & 0x100) && ((s->ds.dt && s->ds.dw) || s->ds.st)) ex->fb_dirty |= 0x100;
-    VkExecDraw *D = ex->draw;
-    VkImage snap_img = !D->fb_nreads && D->fb_pass_snap.copy ? D->fb_pass_snap.image : VK_NULL_HANDLE;
-    for (uint32_t i = 0; i < ex->pass_ncolor; i++) {
-        if (!ex->color[i].image) continue;
-        int wr = 0;
-        if (!(ex->fb_dirty >> i & 1) || ex->color[i].image == snap_img) wr = vk_pipeline_target_wmask(s, (int)i);
-        if (!(ex->fb_dirty >> i & 1) && wr) ex->fb_dirty |= 1u << i;
-        if (ex->color[i].image == snap_img && wr) D->fb_pass_snap.copy = NULL, snap_img = VK_NULL_HANDLE;
-    }
+    for (uint32_t i = 0; i < ex->pass_ncolor; i++)
+        if (ex->color[i].image && !(ex->fb_dirty >> i & 1) && vk_pipeline_target_wmask(s, (int)i)) ex->fb_dirty |= 1u << i;
 }
 
 static void tex_info_full(VkExec *ex, const GfxShaderRes *r, uint64_t h, int storage, int separate,
