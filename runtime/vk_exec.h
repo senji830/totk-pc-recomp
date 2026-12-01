@@ -113,6 +113,8 @@ typedef struct VkExec {
     VkFormat pass_color[8], pass_depth, pass_stencil; // attachment formats of the pass (VkPipelineRenderingCreateInfo);
                                                       // VK_FORMAT_UNDEFINED: none
     uint32_t pass_ncolor, pass_samples;               // colorAttachmentCount and rasterization samples of the pass
+    VkRenderingAttachmentInfo pass_ca[8], pass_da, pass_sa;   // cached for lock-free vk_exec_pass_resume
+    VkRenderingInfo pass_ri;
 
     // ---- fixed-function state (vk_exec.c keeps it; vk_exec_draw.c records it before draws)
     float vp[16][6];                     // OP_VIEWPORTS: x, y, w, h, near, far

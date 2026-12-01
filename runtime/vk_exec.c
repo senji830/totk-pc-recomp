@@ -755,7 +755,9 @@ static VkImageView null_attach_view(uint32_t w, uint32_t h, uint32_t layers, uin
 
 static void begin_rendering(VkExec *ex) {
     uint32_t fbl = ex->fbl_mask;
-    VkRenderingAttachmentInfo ca[8], da = {0}, sa = {0};
+    VkRenderingAttachmentInfo *ca = ex->pass_ca;
+    ex->pass_da = (VkRenderingAttachmentInfo){0};
+    ex->pass_sa = (VkRenderingAttachmentInfo){0};
     uint32_t dummies = 0;   // null_attach: empty slots below this get a dummy (the pipelines' colorAttachmentCount)
     VkImageView dummy = VK_NULL_HANDLE;
     if (vk_caps.null_attach)
@@ -785,8 +787,8 @@ static void begin_rendering(VkExec *ex) {
                                        .imageLayout = fbl >> 8 & 1 ? VK_IMAGE_LAYOUT_ATTACHMENT_FEEDBACK_LOOP_OPTIMAL_EXT
                                                                    : VK_IMAGE_LAYOUT_GENERAL,
                                        .loadOp = VK_ATTACHMENT_LOAD_OP_LOAD, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
-        if (d->aspect & VK_IMAGE_ASPECT_DEPTH_BIT) da = a;
-        if (d->aspect & VK_IMAGE_ASPECT_STENCIL_BIT) sa = a;
+        if (d->aspect & VK_IMAGE_ASPECT_DEPTH_BIT) ex->pass_da = a;
+        if (d->aspect & VK_IMAGE_ASPECT_STENCIL_BIT) ex->pass_sa = a;
     }
     // The start mark goes between the barrier and vkCmdBeginRendering, its end right after vkCmdEndRendering
     // (vk_exec_pass_end): outside the pass, and without breaking it.
@@ -802,12 +804,13 @@ static void begin_rendering(VkExec *ex) {
         vk_exec_draw_shaders(ex, &m->first[0], &m->first[1]);
         ex->mark_draws0 = ex->fr.draws;
     }
-    VkRenderingInfo ri = {.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, {ex->pass_w, ex->pass_h}},
-                          .layerCount = ex->pass_layers, .colorAttachmentCount = ex->pass_ncolor,
-                          .pColorAttachments = ca,
-                          .pDepthAttachment = ex->pass_depth ? &da : NULL,
-                          .pStencilAttachment = ex->pass_stencil ? &sa : NULL};
-    vkCmdBeginRendering(ex->cb, &ri);
+    ex->pass_ri = (VkRenderingInfo){.sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+                                    .renderArea = {{0, 0}, {ex->pass_w, ex->pass_h}},
+                                    .layerCount = ex->pass_layers, .colorAttachmentCount = ex->pass_ncolor,
+                                    .pColorAttachments = ex->pass_ca,
+                                    .pDepthAttachment = ex->pass_depth ? &ex->pass_da : NULL,
+                                    .pStencilAttachment = ex->pass_stencil ? &ex->pass_sa : NULL};
+    vkCmdBeginRendering(ex->cb, &ex->pass_ri);
     ex->fr.passes++;
     ex->recorded++;
     ex->in_pass = 1;
@@ -843,17 +846,16 @@ void vk_exec_pass_pause(VkExec *ex) {
     vkCmdEndRendering(ex->cb);
     ex->recorded++;
     ex->in_pass = 0;
-    if (ex->mark) {
-        uint64_t d = ex->fr.draws, d0 = ex->mark_draws0;
-        ex->mark->draws = (uint32_t)(d >= d0 ? d - d0 : d);
-        if (ex->mark->draws) vk_exec_draw_shaders(ex, &ex->mark->last[0], &ex->mark->last[1]);
-        vk_pass_mark_end(ex->cb, ex->mark);
-        ex->mark = NULL;
-    }
 }
 
 void vk_exec_pass_resume(VkExec *ex) {
-    if (!ex->in_pass) begin_rendering(ex);
+    if (ex->in_pass) return;
+    ex->pass_ri.pColorAttachments = ex->pass_ca;
+    ex->pass_ri.pDepthAttachment = ex->pass_depth ? &ex->pass_da : NULL;
+    ex->pass_ri.pStencilAttachment = ex->pass_stencil ? &ex->pass_sa : NULL;
+    vkCmdBeginRendering(ex->cb, &ex->pass_ri);
+    ex->recorded++;
+    ex->in_pass = 1;
 }
 
 void vk_exec_pass_end(VkExec *ex) {
