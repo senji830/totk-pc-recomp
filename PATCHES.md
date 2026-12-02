@@ -1,4 +1,4 @@
-# Upstream Attribution & Patch Notes (`0.5.7+889da4e7`)
+# Upstream Attribution & Patch Notes (`0.5.7.1+889da4e7`)
 
 ## Original Source & Licensing
 
