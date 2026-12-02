@@ -1,4 +1,4 @@
-# Upstream Attribution & Patch Notes (`0.5.6+889da4e7`)
+# Upstream Attribution & Patch Notes (`0.5.7+889da4e7`)
 
 ## Original Source & Licensing
 
@@ -163,6 +163,11 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **`realtime = 1` steady-FPS step snapping:** Added `target_hz()` in `runtime/frame_rate.c` and snapped the 5-frame rolling average in `frame_step_present()` to `1.0 / target_hz()` when within `1.5 ms`, eliminating the 1-frame Shrine doorway emitter blink under `realtime = 1` at locked frame rates while preserving dynamic stepping on frame drops.
   - **Off-screen / occluded shadow-caster LOD pop on camera pitch (`shadow_lod_fix = 1`, game 1.4.3):** Widened the off-screen (`0x21 -> 0x1e1`) and Hi-Z occluded (`bit 5 -> 0x1e0`) shadow-cascade checks across all 12 `Model::calcLod` / inlined sites in `recomp/patches-v143.txt` (`set shadowlod TOTK_SHADOW_LOD_FIX 1`, 24 sites total) so casters in Shadow Cascades 1–3 (`20..160 m`) keep normal distance-based LOD instead of snapping to lowest LOD and dropping their cast shadows when pitching the camera down.
   - **`replay_async = 0` default:** Default `REPLAY_ASYNC` to `0` (`cfg.c`, `totk.ini.example`) to avoid an extra frame of input latency now that frame pacing is already smooth.
+
+### 18. Align ASTC & GPU Deswizzle Chunk Sizes with Warm 8 MiB Scratch Arena (`0.5.7`)
+- **Files:** `runtime/vk_astc.c`, `runtime/vk_texture.c`
+- **Root Cause:** `vk_memory.c` shrunk the reusable device-local upload scratch slab (`SCR_SLAB`) from `32 MiB` to `8 MiB` in `0.5.5` for 6 GB VRAM efficiency, while `CHUNK_OUT` (`vk_astc.c`) and `DESWZ_CHUNK` (`vk_texture.c`) remained at `32 MiB`. Multi-region ASTC bursts (such as the 944-region `~10.4 MiB` texture array decoded during Ultrahand object attachment) exceeded `8 MiB`, bypassing the warm `spare_scr` arena and triggering per-call `vmaCreateBuffer`/`vmaDestroyBuffer` spikes under 6 GB VRAM pressure.
+- **Fix:** Lower `CHUNK_OUT` (`vk_astc.c`) and `DESWZ_CHUNK` (`vk_texture.c`) from `32 MiB` to `4 MiB` so multi-region GPU deswizzle and ASTC decode bursts reuse the warm `8 MiB` `SCR_SLAB` arena with zero per-call VRAM allocations.
 
 ---
 

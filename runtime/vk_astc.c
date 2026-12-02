@@ -418,8 +418,10 @@ static void mem_barrier(VkCommandBuffer cb, VkPipelineStageFlags2 src, VkAccessF
 }
 
 // Scratch per vk_astc_record: texels of at most this many bytes at a time (or one region, when larger), so a large
-// texture array (169 M texels, 677 MB as RGBA8, on monsters2) does not need its whole RGBA8 copy as scratch.
-#define CHUNK_OUT (32ull << 20)
+// texture array (169 M texels, 677 MB as RGBA8, on monsters2) does not need its whole RGBA8 copy as scratch, and
+// multi-region ASTC bursts (e.g. Ultrahand attach) fit inside vk_memory.c's warm 8 MiB SCR_SLAB without hitting
+// vmaCreateBuffer/vmaDestroyBuffer per call (even with cap_in / BC3 cap_bc added).
+#define CHUNK_OUT (4ull << 20)
 
 static VkDeviceSize region_out(const VkAstcRegion *r) { return (VkDeviceSize)r->w * r->h * r->slices * 4; }
 static VkDeviceSize region_in(const VkAstcRegion *r, uint32_t bw, uint32_t bh) {

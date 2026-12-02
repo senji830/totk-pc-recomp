@@ -1045,7 +1045,9 @@ static void upload_cpu(Tex *e) {
 // chunk of regions gets a device-local scratch buffer of at most DESWZ_CHUNK bytes (one region, when larger), freed
 // once the batch completes. TOTK_DESWIZZLE=check compares every chunk with the CPU deswizzle (waits for the GPU).
 // 0 when not handled, before anything is recorded: the CPU path takes the texture.
-#define DESWZ_CHUNK (32ull << 20)
+// Keep each GPU deswizzle chunk within vk_memory.c's warm 8 MiB SCR_SLAB so bursts reuse the warm arena instead of
+// calling vmaCreateBuffer/vmaDestroyBuffer.
+#define DESWZ_CHUNK (4ull << 20)
 
 // Uploads by path since the last perf summary (TOTK_TRACE=perf): 0 GPU, else why the CPU took it.
 enum { UP_GPU, UP_MODE, UP_LINEAR, UP_RGB, UP_ASTC_CPU, UP_BPB, UP_NOT_LIVE, UP_GEOM, UP_LIMITS, UP_SCRATCH, UP_AHEAD,
