@@ -167,7 +167,9 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
 ### 18. Align ASTC & GPU Deswizzle Chunk Sizes with Warm 8 MiB Scratch Arena (`0.5.7`)
 - **Files:** `runtime/vk_astc.c`, `runtime/vk_texture.c`
 - **Root Cause:** `vk_memory.c` shrunk the reusable device-local upload scratch slab (`SCR_SLAB`) from `32 MiB` to `8 MiB` in `0.5.5` for 6 GB VRAM efficiency, while `CHUNK_OUT` (`vk_astc.c`) and `DESWZ_CHUNK` (`vk_texture.c`) remained at `32 MiB`. Multi-region ASTC bursts (such as the 944-region `~10.4 MiB` texture array decoded during Ultrahand object attachment) exceeded `8 MiB`, bypassing the warm `spare_scr` arena and triggering per-call `vmaCreateBuffer`/`vmaDestroyBuffer` spikes under 6 GB VRAM pressure.
-- **Fix:** Lower `CHUNK_OUT` (`vk_astc.c`) and `DESWZ_CHUNK` (`vk_texture.c`) from `32 MiB` to `4 MiB` so multi-region GPU deswizzle and ASTC decode bursts reuse the warm `8 MiB` `SCR_SLAB` arena with zero per-call VRAM allocations.
+- **Fix:**
+  - Lower `CHUNK_OUT` (`vk_astc.c`) and `DESWZ_CHUNK` (`vk_texture.c`) from `32 MiB` to `4 MiB` so multi-region GPU deswizzle and ASTC decode bursts reuse the warm `8 MiB` `SCR_SLAB` arena with zero per-call VRAM allocations.
+  - Scale `pipe_skip = any` default per-frame wait budgets in `runtime/vk_exec_draw.c` by `fps_limit` (`12 ms` geom / `16 ms` full-screen at `<= 35 fps`, `8 ms` / `12 ms` at `40–50 fps`, `4 ms` / `12 ms` at `60+ fps`) so 30–45 fps players render `4–12 ms` new-shader geometry on frame 1 without brief missing-object blinks while staying within frame budget.
 
 ---
 

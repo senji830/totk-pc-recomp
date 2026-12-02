@@ -3860,13 +3860,17 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
     } else if (skip == 0 || (skip < 2 && (full || vk_caps.gpl))) {
         static int64_t budget_ns = -1, geom_budget_ns = -1;
         if (budget_ns < 0) {
+            const char *fl = cfg_get("TOTK_FPS_LIMIT"), *f60 = cfg_get("TOTK_FPS60");
+            int cap_hz = (fl && *fl) ? atoi(fl) : (f60 && !strcmp(f60, "0") ? 30 : 60);
+            int def_full = skip == 0 ? 80 : (cap_hz > 0 && cap_hz <= 35 ? 16 : 12);
+            int def_geom = (cap_hz > 0 && cap_hz <= 35) ? 12 : (cap_hz > 0 && cap_hz <= 50) ? 8 : 4;
             const char *we = cfg_get("TOTK_PIPE_WAIT_MS");
-            int ms = we && *we ? atoi(we) : (skip == 0 ? 80 : 12);
+            int ms = we && *we ? atoi(we) : def_full;
             if (ms < 0) ms = 0;
             if (ms > 200) ms = 200;
             budget_ns = (int64_t)ms * 1000000LL;
             const char *ge = cfg_get("TOTK_PIPE_GEOM_WAIT_MS");
-            int gms = ge && *ge ? atoi(ge) : 4;
+            int gms = ge && *ge ? atoi(ge) : def_geom;
             if (gms < 0) gms = 0;
             if (gms > 50) gms = 50;
             geom_budget_ns = (int64_t)gms * 1000000LL;
