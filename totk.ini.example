@@ -183,6 +183,10 @@
 # Keep near-detail water shaders (o_terrain_shader_lod = 0) for mid-distance water (LOD 1 -> 0, leaving ultra-far LOD 2
 # vanilla to avoid Sky Island shoreline z-fighting): 1 on (default), 0 off. Read at start.
 # water_lod_fix = 1
+# Game 1.4.3: keep distance-based LOD for off-screen / occluded shadow casters across all four shadow cascades (0..3)
+# instead of snapping casters in cascades 1..3 to their lowest LOD when pitching the camera down: 1 on (default), 0 off.
+# Read at start.
+# shadow_lod_fix = 1
 # Optimisations, 0 turns each off: skip bindings that did not change, remember shader lookups, reuse the previous
 # draw's pipeline when its state repeats, remember texture descriptors between draws, update descriptors in bulk,
 # skip push constants that did not change, bind only the vertex buffers a draw reads, compare and copy each draw's
