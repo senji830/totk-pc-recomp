@@ -1,11 +1,11 @@
-# Upstream Attribution & Patch Notes (`0.5.7.1+889da4e7`)
+# Upstream Attribution & Patch Notes (`0.5.8+9109efab`)
 
 ## Original Source & Licensing
 
 All original TotK Recomp code, architecture, lifter, runtime, installer, and documentation belong to **Valiantsin Dzerakh** ([@valentderah](https://github.com/valentderah)) and upstream contributors:
 
 - **Original Repository:** https://github.com/valentderah/totk-pc-recomp
-- **Base Release / Commit:** `0.5.1` (`889da4e7`, synced from upstream `0.5.1` release)
+- **Base Release / Commit:** `0.5.2-rc1` (`9109efab`, synced from upstream `v0.5.2-rc1` release)
 - **License:** [MIT License](LICENSE) — `Copyright (c) 2026 Valiantsin Dzerakh` (preserved unmodified)
 - **Third-Party Code & Bundled Toolchain Licenses:** Preserved unmodified in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the release `licenses/` directory, including:
   - [LAS Recomp](https://github.com/peiikai/LASRecomp) (MIT)
@@ -170,6 +170,16 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
 - **Fix:**
   - Lower `CHUNK_OUT` (`vk_astc.c`) and `DESWZ_CHUNK` (`vk_texture.c`) from `32 MiB` to `4 MiB` so multi-region GPU deswizzle and ASTC decode bursts reuse the warm `8 MiB` `SCR_SLAB` arena with zero per-call VRAM allocations.
   - Scale `pipe_skip = any` default per-frame wait budgets in `runtime/vk_exec_draw.c` by `fps_limit` (`12 ms` geom / `16 ms` full-screen at `<= 35 fps`, `8 ms` / `12 ms` at `40–50 fps`, `4 ms` / `12 ms` at `60+ fps`) so 30–45 fps players render `4–12 ms` new-shader geometry on frame 1 without brief missing-object blinks while staying within frame budget.
+
+### 19. Upstream `0.5.2-rc1` (`9109efab`) Sync (`0.5.8`)
+- **Files:** Upstream `v0.5.2-rc1` merge (`9109efab`, 75 commits on top of `0.5.1`) + clean conflict resolution in `runtime/cfg.c` and `runtime/vk_pipeline.c`
+- **Upstream `0.5.2-rc1` Highlights Included:**
+  - **VRAM mirror retry & 512 MiB system-memory floor (`#1525`, `#1273`):** Pools initially refused a VRAM mirror for headroom automatically regain mirrors once room is back (`task/mirretry`), and discrete-GPU mirrors continue down to a 512 MiB system memory floor (`task/mirror-floor`).
+  - **Finer-grained `sync-ahead` waits (`task/aheadwait`):** Sync-ahead readers wait only for the specific part that wrote their range (not the whole submission), and staged mirror syncs mask past earlier values instead of waiting for an earlier frame's write-back.
+  - **Uniform buffer reuse & faster descriptor skip (`task/ubbind`):** Reuses merged uniform copies while sources are unchanged (`TOTK_UB_REUSE`) and preserves descriptor build skip across equal rebinds.
+  - **Reduced stall lock contention (`task/stalls`, `#681`):** Pool teardowns wait for a queue marker outside the queue lock (`TOTK_POOL_FINI_MARKER=1`), upstream `TOTK_PIPE_CACHE_LOCK=auto` / `TOTK_PIPE_SAVE_QUIET=1` integrated cleanly with our fork's `cache_copying` & menu-preferred quiet autosave, plus `waits:` telemetry.
+  - **Bug & stability fixes:** `replay_async` queued texture release count fix (`#88`), discrete Intel Arc Mesa descriptor pool path (`#1226`), soft shadow slider range fix (`#1580`), 1.2.1 Autobuild Ganondorf null-pointer crash fix (`#571`), per-object motion table address-slot fix (`#1526`), mirror verify race fix, loading window translations in 8 newer languages, and menu/input/binding/playtime/installer robustness fixes.
+- **Fork Patches Preserved:** All fork fixes (`#1064`, `#530`/`#1134`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0` default, `replay_workers = auto`, `fast_load`, pre-warmed `totk_xlate`, dedicated urgent GPL library workers, `lib_cv` deadlock fix, 4 MiB ASTC/deswizzle `SCR_SLAB` chunking, and FPS-aware `pipe_skip = any` budgets) remain intact and verified.
 
 ---
 
