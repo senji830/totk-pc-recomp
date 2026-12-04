@@ -3206,8 +3206,8 @@ static void lb_start(const uint32_t pr_hist[16], const uint32_t fs_hist[4]) {
     for (size_t i = 0; LB.e && i < total; i++)
         if (all[i].stage == GFX_STAGE_CS) LB.e[n++] = all[i];
     n_cs = n;
-    for (size_t i = 0; LB.e && i < total; i++)
-        if (all[i].stage != GFX_STAGE_CS) LB.e[n++] = all[i];
+    for (size_t i = 0; LB.e && i < total && (int32_t)(n - n_cs) < LB.keep_n; i++)
+        if (all[i].stage != GFX_STAGE_CS && all[i].prio == 0) LB.e[n++] = all[i];
     free(all);
     if (atoi(e) > 1 && (size_t)atoi(e) < n) n = (size_t)atoi(e);   // a count above 1 caps the list; 1 is plain on
     if (!n) {
