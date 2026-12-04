@@ -1,11 +1,11 @@
-# Upstream Attribution & Patch Notes (`0.5.8+9109efab`)
+# Upstream Attribution & Patch Notes (`0.5.9+95d97d4b`)
 
 ## Original Source & Licensing
 
 All original TotK Recomp code, architecture, lifter, runtime, installer, and documentation belong to **Valiantsin Dzerakh** ([@valentderah](https://github.com/valentderah)) and upstream contributors:
 
 - **Original Repository:** https://github.com/valentderah/totk-pc-recomp
-- **Base Release / Commit:** `0.5.2-rc1` (`9109efab`, synced from upstream `v0.5.2-rc1` release)
+- **Base Release / Commit:** `0.5.2-rc2` (`95d97d4b`, synced from upstream `v0.5.2-rc2` release)
 - **License:** [MIT License](LICENSE) — `Copyright (c) 2026 Valiantsin Dzerakh` (preserved unmodified)
 - **Third-Party Code & Bundled Toolchain Licenses:** Preserved unmodified in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the release `licenses/` directory, including:
   - [LAS Recomp](https://github.com/peiikai/LASRecomp) (MIT)
@@ -180,6 +180,15 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Reduced stall lock contention (`task/stalls`, `#681`):** Pool teardowns wait for a queue marker outside the queue lock (`TOTK_POOL_FINI_MARKER=1`), upstream `TOTK_PIPE_CACHE_LOCK=auto` / `TOTK_PIPE_SAVE_QUIET=1` integrated cleanly with our fork's `cache_copying` & menu-preferred quiet autosave, plus `waits:` telemetry.
   - **Bug & stability fixes:** `replay_async` queued texture release count fix (`#88`), discrete Intel Arc Mesa descriptor pool path (`#1226`), soft shadow slider range fix (`#1580`), 1.2.1 Autobuild Ganondorf null-pointer crash fix (`#571`), per-object motion table address-slot fix (`#1526`), mirror verify race fix, loading window translations in 8 newer languages, and menu/input/binding/playtime/installer robustness fixes.
 - **Fork Patches Preserved:** All fork fixes (`#1064`, `#530`/`#1134`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0` default, `replay_workers = auto`, `fast_load`, pre-warmed `totk_xlate`, dedicated urgent GPL library workers, `lib_cv` deadlock fix, 4 MiB ASTC/deswizzle `SCR_SLAB` chunking, and FPS-aware `pipe_skip = any` budgets) remain intact and verified.
+
+### 20. Upstream `0.5.2-rc2` (`95d97d4b`) Sync (`0.5.9`)
+- **Files:** Upstream `v0.5.2-rc2` merge (`95d97d4b`, 58 commits on top of `0.5.2-rc1`) + clean conflict resolution in `runtime/cfg.c` and `totk.ini.example`
+- **Upstream `0.5.2-rc2` Highlights Included:**
+  - **Subgroup ops shader translator fix (`#903`, `#1322`, `#1373`, `0018-no-propagation-of-subgroup-ops.patch`):** Fixes Yunobo's ball vanishing in front of Link and diagonal shadow stripes on sunlit ground (`totk_xlate.id` updated to `fce84bf26aa7b62a`).
+  - **Cheaper render-thread draw preparation (`task/rcombo` & `task/bindmerge`):** `TOTK_DRAWCUT` (default on) + fragment descriptor set reuse across draws with unchanged fragment inputs, plus experimental `bind_dirty` / `usnap_hint` / `bind_inc` improvements.
+  - **Frame Generation & Upscaler fixes (`#1578`, `#1496`, `#1657`, `#1624`):** Frame generation works alongside FSR 3.1/4, with `replay_workers > 0`, and at `render_scale > 100`; motion vectors read pre-foliage scene depth when frame gen is active.
+  - **Device-lost stability & diagnostics (`#1032`, `#1440`, `#1632`, `#1590`):** Freed objects outlive the present blit, upscaler resizes wait under queue lock, stuck GPU safely stops FSR/FG instead of destroying live views, and device-loss reports GPU stall duration & in-flight work.
+  - **Other upstream fixes:** Grass cut map write-back fix for `grass_range > 112` (`#1653`), switched-off HD pack no longer grows texture heap (`#1670`), 1.2.1 FXAA disable fix (`#1658`), sharp whole-pixel menu font & Chinese glyph reload (`#1613`, `#1614`), ultrawide full map names/icons (`#1560`), plugin `fmov Vd.D[1]` & chained-hook fixes (`#1650`, `#1643`), `recomplaucher.json` support (`#1046`), and sorted one-key-per-line `runtime/cfg.c` tables (`#1665`).
 
 ---
 
