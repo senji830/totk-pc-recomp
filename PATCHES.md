@@ -189,6 +189,7 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Frame Generation & Upscaler fixes (`#1578`, `#1496`, `#1657`, `#1624`):** Frame generation works alongside FSR 3.1/4, with `replay_workers > 0`, and at `render_scale > 100`; motion vectors read pre-foliage scene depth when frame gen is active.
   - **Device-lost stability & diagnostics (`#1032`, `#1440`, `#1632`, `#1590`):** Freed objects outlive the present blit, upscaler resizes wait under queue lock, stuck GPU safely stops FSR/FG instead of destroying live views, and device-loss reports GPU stall duration & in-flight work.
   - **Other upstream fixes:** Grass cut map write-back fix for `grass_range > 112` (`#1653`), switched-off HD pack no longer grows texture heap (`#1670`), 1.2.1 FXAA disable fix (`#1658`), sharp whole-pixel menu font & Chinese glyph reload (`#1613`, `#1614`), ultrawide full map names/icons (`#1560`), plugin `fmov Vd.D[1]` & chained-hook fixes (`#1650`, `#1643`), `recomplaucher.json` support (`#1046`), and sorted one-key-per-line `runtime/cfg.c` tables (`#1665`).
+  - **Lower RAM footprint (`TOTK_LIB_PREBUILD_KEEP = 0` default):** Reverted `LB.keep_n` default in `runtime/vk_pipeline.c` from `1024` back to upstream's `0` (saving ~200–300 MB RAM while still warming all variants into the GPU driver disk cache).
 
 ---
 
