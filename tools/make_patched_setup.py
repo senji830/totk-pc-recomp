@@ -154,6 +154,9 @@ def main():
         shutil.copy2(ROOT / 'THIRD_PARTY_NOTICES.md', out / 'THIRD_PARTY_NOTICES.md')
         if (ROOT / 'PATCHES.md').is_file():
             shutil.copy2(ROOT / 'PATCHES.md', out / 'PATCHES.md')
+        for rl in ('recomplauncher.json', 'recomplauncher.cmd'):
+            if (base / rl).is_file():
+                shutil.copy2(base / rl, out / rl)
         (out / 'VERSION').write_text(args.version_str + '\n', encoding='utf-8')
 
         # 5. Build TotK-Setup.exe launcher from this repo's launcher sources
