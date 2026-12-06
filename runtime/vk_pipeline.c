@@ -2227,10 +2227,10 @@ static void pipe_worker(void *arg) {
     int me = (int)(intptr_t)arg;
     plat_mutex_lock(&P.lock);
     for (;;) {
-        // With 3 or more workers one never takes low-queue work, so a waiting draw's library starts at once
-        // (not with TOTK_PIPE_WAIT=draw). Also pause starting new low-queue monolithic builds while urgent U jobs
-        // are actively compiling so they do not contend on the driver's pipeline cache lock during shader bursts.
-        while (!U.head && !A.head && !(A.low && !U.running && (A.threads < 3 || !U.on || A.low_running < A.threads - 1))) {
+        // Only run 1 non-urgent A.low optimised rebuild at a time (at PLAT_PRIO_IDLE) and pause starting new ones while
+        // urgent U jobs are compiling so background shader compiles never starve the game/replay threads or contend on
+        // the driver's pipeline cache lock.
+        while (!U.head && !A.head && !(A.low && !U.running && A.low_running < 1)) {
             U.idle++;
             plat_cond_wait(&work_cv, &P.lock);
             U.idle--;
@@ -2261,7 +2261,7 @@ static void pipe_worker(void *arg) {
         j->worker = me;
         if (j->low != A.prio_low[me]) {   // under P.lock, so a draw raising this thread (promote) is not undone
             A.prio_low[me] = j->low;
-            plat_thread_priority(j->low ? PLAT_PRIO_BELOW_NORMAL : PLAT_PRIO_NORMAL);
+            plat_thread_priority(j->low ? PLAT_PRIO_IDLE : PLAT_PRIO_NORMAL);
         }
         // Step 1 for a job a draw waits for: its stage libraries and the fast link. Step 2, the optimised build, goes to
         // the head of the low queue, so a burst of new pipelines gets every fast link before any optimised build.
