@@ -4,9 +4,9 @@
 > **Patched Community Fork of [valentderah/totk-pc-recomp](https://github.com/valentderah/totk-pc-recomp)**
 >
 > - **Original Author & Upstream Repository:** Valiantsin Dzerakh ([@valentderah](https://github.com/valentderah)) — https://github.com/valentderah/totk-pc-recomp
-> - **Base Upstream Version & Commit:** `0.5.1` ([`889da4e7`](https://github.com/valentderah/totk-pc-recomp/commit/889da4e7))
+> - **Base Upstream Version & Commit:** `0.5.2` ([`a08476d1`](https://github.com/valentderah/totk-pc-recomp/commit/a08476d1))
 > - **Original License & Credits:** Preserved intact under the original [MIT License](LICENSE) (`Copyright (c) 2026 Valiantsin Dzerakh`) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (crediting LAS Recomp, MacNativeGames, d2r-mobile, nxnative, SavageWindRecomp, Ryujinx, deko3d, hactool, RenoDX, SDL 3, Dear ImGui, AMD FidelityFX, VMA, libopus, libvpx, Zstandard, and all other upstream contributors).
-> - **Patches Included in This Fork:** See [PATCHES.md](PATCHES.md) for all runtime bug fixes and smoothness improvements layered on top of upstream `0.5.2-rc2` (including `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `replay_workers=auto`, chunked-replay fixes, `fast_load`, pre-warmed `totk_xlate` children, dedicated urgent GPL library workers, 4 MiB ASTC/deswizzle scratch chunking, and FPS-aware `pipe_skip=any` wait budgets).
+> - **Patches Included in This Fork:** See [PATCHES.md](PATCHES.md) for all runtime bug fixes and smoothness improvements layered on top of upstream `0.5.2` (including `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `replay_workers=auto`, chunked-replay fixes, `fast_load`, pre-warmed `totk_xlate` children, dedicated urgent GPL library workers, 4 MiB ASTC/deswizzle scratch chunking, and FPS-aware `pipe_skip=any` wait budgets).
 
 **TotK Recomp** is a static recompilation of *The Legend of Zelda: Tears of the Kingdom* (Nintendo Switch, 2023) into a native x86-64 application for Windows and Linux ([docs/architecture.md](docs/architecture.md)).
 

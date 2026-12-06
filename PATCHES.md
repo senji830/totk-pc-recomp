@@ -1,11 +1,11 @@
-# Upstream Attribution & Patch Notes (`0.5.9+95d97d4b`)
+# Upstream Attribution & Patch Notes (`0.5.10+a08476d1`)
 
 ## Original Source & Licensing
 
 All original TotK Recomp code, architecture, lifter, runtime, installer, and documentation belong to **Valiantsin Dzerakh** ([@valentderah](https://github.com/valentderah)) and upstream contributors:
 
 - **Original Repository:** https://github.com/valentderah/totk-pc-recomp
-- **Base Release / Commit:** `0.5.2-rc2` (`95d97d4b`, synced from upstream `v0.5.2-rc2` release)
+- **Base Release / Commit:** `0.5.2` (`a08476d1`, synced from upstream `v0.5.2` release)
 - **License:** [MIT License](LICENSE) — `Copyright (c) 2026 Valiantsin Dzerakh` (preserved unmodified)
 - **Third-Party Code & Bundled Toolchain Licenses:** Preserved unmodified in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the release `licenses/` directory, including:
   - [LAS Recomp](https://github.com/peiikai/LASRecomp) (MIT)
@@ -190,6 +190,16 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Device-lost stability & diagnostics (`#1032`, `#1440`, `#1632`, `#1590`):** Freed objects outlive the present blit, upscaler resizes wait under queue lock, stuck GPU safely stops FSR/FG instead of destroying live views, and device-loss reports GPU stall duration & in-flight work.
   - **Other upstream fixes:** Grass cut map write-back fix for `grass_range > 112` (`#1653`), switched-off HD pack no longer grows texture heap (`#1670`), 1.2.1 FXAA disable fix (`#1658`), sharp whole-pixel menu font & Chinese glyph reload (`#1613`, `#1614`), ultrawide full map names/icons (`#1560`), plugin `fmov Vd.D[1]` & chained-hook fixes (`#1650`, `#1643`), `recomplaucher.json` support (`#1046`), and sorted one-key-per-line `runtime/cfg.c` tables (`#1665`).
   - **Lower RAM footprint & eliminate 45 s startup CPU spike (`TOTK_LIB_PREBUILD_KEEP = 0` + upstream `lb_start`):** Reverted `LB.keep_n` default to `0` and restored upstream's `lb_start()` filter so boot `lb_worker` only builds the 257 compute pipelines (~0.3 s) instead of re-warming all 29,516 graphics variants into the driver cache on every startup (saving ~200–300 MB RAM and eliminating the 45-second 3-thread CPU spike after launch; `Prepare Shaders` already warms the driver disk cache).
+
+### 21. Upstream `0.5.2` (`a08476d1`) Sync (`0.5.10`)
+- **Files:** Upstream `v0.5.2` merge (`a08476d1`, 26 commits on top of `0.5.2-rc2`) + clean conflict resolution in `runtime/nvn_api_cmd.c` and `runtime/vk_exec_draw.c`
+- **Upstream `0.5.2` Highlights Included:**
+  - **Texture slot generation bind-race fix (`task/bindrace`, `#1032`, `#1440`, `#1632`, `#1590`):** Texture slot changes publish slot generation last so concurrent readers never observe partially updated descriptors.
+  - **Reflex split-frame present ID fix (`#1696`):** With Reflex enabled, every part of a split frame carries the frame's present ID.
+  - **Swapchain replacement failure recovery (`#1517`):** Recovers cleanly if `vkCreateSwapchainKHR` fails while replacing an existing swapchain, plus `--probe-window` pool teardown fix (`#1518`).
+  - **PC button prompts & launcher polish (`#1516`):** PC button prompts follow quoted, prefixed, and BOM keyboard bindings; installer and `recomplauncher.json` updates.
+  - **Optional performance experiment switches (`task/round1204`, `docs/performance.md`):** Six group switches (`TOTK_DRAW_MEMO`, `TOTK_USNAP_FAST`, `TOTK_PIPE_KEEP`, `TOTK_PROG_TRIM`, `TOTK_BIND_FAST`, `TOTK_REC_COPY`), off by default, plus `task/maincopy` / `task/endhand` / `task/kwork` recording optimizations.
+- **Fork Patches Preserved:** All fork fixes (`#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0` default, `replay_workers = auto`, `fast_load = 0`, pre-warmed `totk_xlate`, dedicated urgent GPL workers + `lib_cv`, 4 MiB ASTC/deswizzle `SCR_SLAB` chunking, FPS-aware `pipe_skip = any` budgets, and `TOTK_LIB_PREBUILD_KEEP = 0` fast boot) remain intact, including `OP_CALL` propagation for async program tracking in `copy_finish()`.
 
 ---
 
