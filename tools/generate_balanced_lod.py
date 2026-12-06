@@ -24,11 +24,39 @@ except ImportError:
 
 TARGET_CATEGORIES = {"MapStatic", "ObjectGeneral", "MapMerged", "ObjectStatic"}
 
+PRESETS = {
+    "balanced": {
+        "name": "Balanced Extended LOD",
+        "profile": "Stable 30+ fps & 6 GB VRAM (no upscaler / astc_bc = 0)",
+        "load_pad": 100.0,
+        "curve_desc": (
+            "-   40 ..  160 m : +30%\n"
+            "-  160 ..  350 m : +30% -> +22%\n"
+            "-  350 ..  650 m : +22% -> +12%\n"
+            "-  650 .. 1000 m : +12% ->  +0%\n"
+            "- <40 m or >=1000 m : Untouched"
+        ),
+    },
+    "switch2": {
+        "name": "Switch 2 Extended LOD",
+        "profile": "Nintendo Switch 2 Edition-style draw distance (6 GB VRAM / 30+ fps safe)",
+        "load_pad": 120.0,
+        "curve_desc": (
+            "-   20 ..   40 m : +40% (small shrubs, flowers, village props)\n"
+            "-   40 ..  180 m : +55% (3D trees, foliage, rocks, ruins)\n"
+            "-  180 ..  400 m : +55% -> +38%\n"
+            "-  400 ..  750 m : +38% -> +18%\n"
+            "-  750 .. 1200 m : +18% ->  +0%\n"
+            "- <20 m or >=1200 m : Untouched"
+        ),
+    },
+}
+
 README_TEXT = """\
-Balanced Extended LOD (Pure RomFS Mod - Generated Locally)
+{mod_name} (Pure RomFS Mod - Generated Locally)
 ==========================================================
 
-Target hardware profile: Stable 30+ fps & 6 GB VRAM (no upscaler / astc_bc = 0)
+Target hardware profile: {profile}
 Modified RomFS file:
   romfs/{actor_info_rel}
 
@@ -40,12 +68,8 @@ What this mod changes ({patched_count:,} visual world actors out of {total_count
     * MapMerged      : merged cave entrances, prefabs, united structures
     * ObjectStatic   : static lamps, torches, village/ruin props
 
-Tapered DisplayRadius curve (LoadRadius always kept at DisplayRadius + 100 m):
--   40 ..  160 m : +30%
--  160 ..  350 m : +30% -> +22%
--  350 ..  650 m : +22% -> +12%
--  650 .. 1000 m : +12% ->  +0%
-- <40 m or >=1000 m : Untouched
+Tapered DisplayRadius curve (LoadRadius always kept at DisplayRadius + {load_pad:.0f} m):
+{curve_desc}
 
 Safety guarantees:
 - Enemies, NPCs, Animals, BGM/Triggers, Caves, Items, Weapons, AirWalls, and
@@ -91,7 +115,25 @@ def parse_string_table(buf: bytes | bytearray, table_off: int) -> list[str]:
     return [buf[table_off + offs[i] : table_off + offs[i + 1] - 1].decode("utf-8", errors="replace") for i in range(count)]
 
 
-def tapered_display_radius(r: float) -> float:
+def tapered_display_radius(r: float, preset: str = "balanced") -> float:
+    if preset == "switch2":
+        if r < 20.0 or r >= 1200.0:
+            return r
+        if r < 40.0:
+            scale = 1.40
+        elif r < 180.0:
+            scale = 1.55
+        elif r < 400.0:
+            t = (r - 180.0) / (400.0 - 180.0)
+            scale = 1.55 - 0.17 * t
+        elif r < 750.0:
+            t = (r - 400.0) / (750.0 - 400.0)
+            scale = 1.38 - 0.20 * t
+        else:
+            t = (r - 750.0) / (1200.0 - 750.0)
+            scale = 1.18 - 0.18 * t
+        return r * scale
+
     if r < 40.0 or r >= 1000.0:
         return r
     if r < 160.0:
@@ -108,7 +150,8 @@ def tapered_display_radius(r: float) -> float:
     return r * scale
 
 
-def patch_actor_info_byml(raw: bytes) -> tuple[bytes, int, int]:
+def patch_actor_info_byml(raw: bytes, preset: str = "balanced") -> tuple[bytes, int, int]:
+    load_pad = PRESETS[preset]["load_pad"]
     buf = bytearray(raw)
     if buf[:2] != b"YB":
         raise ValueError("Expected little-endian BYML ('YB')")
@@ -165,7 +208,7 @@ def patch_actor_info_byml(raw: bytes) -> tuple[bytes, int, int]:
             pos += 8
 
         if row_id.endswith("_Far") and disp_off:
-            new_far = tapered_display_radius(disp_val) if (cat in TARGET_CATEGORIES and fmdb and mproj) else disp_val
+            new_far = tapered_display_radius(disp_val, preset) if (cat in TARGET_CATEGORIES and fmdb and mproj) else disp_val
             far_disp[row_id[:-4]] = new_far
 
         actors.append((row_id, cat, fmdb, mproj, disp_off, disp_val, load_off, load_val))
@@ -174,7 +217,7 @@ def patch_actor_info_byml(raw: bytes) -> tuple[bytes, int, int]:
     for row_id, cat, fmdb, mproj, disp_off, disp_val, load_off, load_val in actors:
         if cat not in TARGET_CATEGORIES or not fmdb or not mproj or not disp_off:
             continue
-        new_disp = tapered_display_radius(disp_val)
+        new_disp = tapered_display_radius(disp_val, preset)
         if not row_id.endswith("_Far") and row_id in far_disp:
             cap = far_disp[row_id] - 30.0
             if cap > disp_val and new_disp > cap:
@@ -185,7 +228,7 @@ def patch_actor_info_byml(raw: bytes) -> tuple[bytes, int, int]:
             continue
         struct.pack_into("<f", buf, disp_off, new_disp)
         if load_off:
-            new_load = max(load_val, new_disp + 100.0)
+            new_load = max(load_val, new_disp + load_pad)
             struct.pack_into("<f", buf, load_off, new_load)
         patched += 1
 
@@ -204,13 +247,16 @@ def find_game_dir(arg_dir: str | None) -> Path:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Generate the Balanced Extended LOD RomFS mod from local romfs.bin.")
+    ap = argparse.ArgumentParser(description="Generate an Extended LOD RomFS mod from local romfs.bin.")
     ap.add_argument("--dir", help="TotK Recomp install directory (default: auto-detect)")
-    ap.add_argument("--out", help="Output mod directory (default: <dir>/mods/Balanced Extended LOD)")
+    ap.add_argument("--preset", choices=sorted(PRESETS), default="balanced", help="LOD curve preset (balanced or switch2)")
+    ap.add_argument("--out", help="Output mod directory (default: <dir>/mods/<preset name>)")
     args = ap.parse_args()
 
+    meta = PRESETS[args.preset]
     game_dir = find_game_dir(args.dir)
-    out_dir = Path(args.out) if args.out else (game_dir / "mods" / "Balanced Extended LOD")
+    out_dir = Path(args.out) if args.out else (game_dir / "mods" / meta["name"])
+    print(f"Preset      : {args.preset} ({meta['name']})")
     print(f"Game folder : {game_dir}")
     print(f"Output mod  : {out_dir}")
 
@@ -234,7 +280,7 @@ def main() -> int:
         zs_dic = zstd.ZstdDict(dics["zs.zsdic"])
         vanilla_byml = zstd.decompress(read_romfs(actor_rel), zstd_dict=zs_dic)
 
-    patched_byml, patched_cnt, total_cnt = patch_actor_info_byml(vanilla_byml)
+    patched_byml, patched_cnt, total_cnt = patch_actor_info_byml(vanilla_byml, preset=args.preset)
     assert len(patched_byml) == len(vanilla_byml), "Uncompressed size mismatch"
 
     compressed = zstd.compress(patched_byml, level=15, zstd_dict=zs_dic)
@@ -242,12 +288,20 @@ def main() -> int:
     dest_file.parent.mkdir(parents=True, exist_ok=True)
     dest_file.write_bytes(compressed)
     (out_dir / "README.txt").write_text(
-        README_TEXT.format(actor_info_rel=actor_rel, patched_count=patched_cnt, total_count=total_cnt),
+        README_TEXT.format(
+            mod_name=meta["name"],
+            profile=meta["profile"],
+            actor_info_rel=actor_rel,
+            patched_count=patched_cnt,
+            total_count=total_cnt,
+            load_pad=meta["load_pad"],
+            curve_desc=meta["curve_desc"],
+        ),
         encoding="utf-8",
     )
 
     print(f"Patched {patched_cnt:,} / {total_cnt:,} actors -> {dest_file} ({len(compressed):,} bytes)")
-    print("Done! Enable 'Balanced Extended LOD' in F1 -> Mods.")
+    print(f"Done! Enable '{meta['name']}' in F1 -> Mods.")
     return 0
 
 
