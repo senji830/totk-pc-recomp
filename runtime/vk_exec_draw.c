@@ -6125,7 +6125,7 @@ static int prepare_draw(VkExec *ex, int prim, int32_t count, int restart) {
             const char *fl = cfg_get("TOTK_FPS_LIMIT"), *f60 = cfg_get("TOTK_FPS60");
             int cap_hz = (fl && *fl) ? atoi(fl) : (f60 && !strcmp(f60, "0") ? 30 : 60);
             int def_full = skip == 0 ? 80 : 12;
-            int def_geom = (cap_hz > 0 && cap_hz <= 50) ? 3 : 2;
+            int def_geom = (cap_hz > 0 && cap_hz <= 50) ? 8 : 5;
             const char *we = cfg_get("TOTK_PIPE_WAIT_MS");
             int ms = we && *we ? atoi(we) : def_full;
             if (ms < 0) ms = 0;
