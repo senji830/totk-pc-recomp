@@ -1617,6 +1617,7 @@ static void chunk_record(Rec *r, int k) {
 
 static void rec_main(void *arg) {
     Rec *r = arg;
+    perf_core_thread(PCORE_REPLAY);
     plat_thread_priority(RP.prio);
     uint32_t seen = 0;
     for (;;) {
