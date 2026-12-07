@@ -3388,6 +3388,26 @@ int vk_pipeline_warm_shaders(void) {
     return 0;
 }
 
+// totk.exe --prepare-pipelines: builds every recorded graphics pipeline from pipeline-keys.bin across all CPU cores,
+// waits for the 257 compute pipelines (lb_start) to finish, and writes pipeline-cache.bin to disk before exiting.
+int vk_pipeline_prepare_pipelines(void);
+int vk_pipeline_prepare_pipelines(void) {
+    vk_pipeline_async_enable();
+    vk_pipeline_prewarm();
+    if (!P.ready) {
+        fprintf(stderr, "prepare-pipelines: no Vulkan device\n");
+        return 1;
+    }
+    for (int i = 0; i < LB.threads; i++)
+        if (LB.th[i]) plat_thread_join(LB.th[i]), LB.th[i] = NULL;
+    LB.threads = 0;
+    workers_drain();
+    vk_pipeline_save();
+    printf("prepare-pipelines: %u graphics pipelines built (%u failed), compute prebuilt, saved %s\n",
+           K.built, K.failed, P.cache_path);
+    return 0;
+}
+
 // ---- dynamic state
 
 uint32_t vk_pipeline_set_dynamic(VkCommandBuffer cb, const VkPipeState *s) {
