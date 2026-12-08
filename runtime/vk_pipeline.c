@@ -3389,7 +3389,8 @@ int vk_pipeline_warm_shaders(void) {
 }
 
 // totk.exe --prepare-pipelines: builds every recorded graphics pipeline from pipeline-keys.bin across all CPU cores,
-// waits for the 257 compute pipelines (lb_start) to finish, and writes pipeline-cache.bin to disk before exiting.
+// waits for the 257 compute pipelines (lb_start) to finish, then builds ALL prepared GPL stage libraries from
+// shader-prepared.bin directly into P.cache, and saves the FULL pipeline-cache.bin to disk before exiting.
 int vk_pipeline_prepare_pipelines(void);
 int vk_pipeline_prepare_pipelines(void) {
     vk_pipeline_async_enable();
@@ -3402,8 +3403,26 @@ int vk_pipeline_prepare_pipelines(void) {
         if (LB.th[i]) plat_thread_join(LB.th[i]), LB.th[i] = NULL;
     LB.threads = 0;
     workers_drain();
+    // Reset LB state cleanly before running full prepared stage-library build into P.cache
+    free(LB.e), LB.e = NULL;
+    LB.n = LB.n_cs = 0;
+    LB.next = 0;
+    LB.stop = LB.running = 0;
+    LB.done = LB.noshader = LB.nolib = LB.skipped = LB.cs_draw = 0;
+    memset(LB.built, 0, sizeof LB.built);
+    memset(LB.have, 0, sizeof LB.have);
+    memset(LB.fail, 0, sizeof LB.fail);
+    memset(LB.warmed, 0, sizeof LB.warmed);
+    memset(LB.ms, 0, sizeof LB.ms);
+    memset(LB.warm_ms, 0, sizeof LB.warm_ms);
+    char dir[PLAT_PATH_MAX * 2];
+    if (cache_dir(dir, sizeof dir)) {
+        char prp[PLAT_PATH_MAX * 2 + 32];
+        snprintf(prp, sizeof prp, "%s/shader-prepared.bin", dir);
+        if (plat_file_exists(prp)) lb_warm_prepared(dir);
+    }
     vk_pipeline_save();
-    printf("prepare-pipelines: %u graphics pipelines built (%u failed), compute prebuilt, saved %s\n",
+    printf("prepare-pipelines: %u recorded graphics pipelines built (%u failed) + all prepared stage libraries saved into %s\n",
            K.built, K.failed, P.cache_path);
     return 0;
 }

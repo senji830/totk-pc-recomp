@@ -117,13 +117,13 @@ To extend world/foliage/structure draw distance smoothly without distributing an
 2. Double-click `Generate-Balanced-Extended-LOD.bat` (or run `build-kit\python\python.exe generate_balanced_lod.py`). It reads your local `romfs/romfs.bin`, patches `DisplayRadius`/`LoadRadius` in-place, and creates `mods/Balanced Extended LOD/`.
 3. Launch `totk.exe`, press **F1 → Mods**, and enable **Balanced Extended LOD** (toggle on/off anytime).
 
-### Optional: Pre-Warm GPU Shader Cache Before Playing (`warm-shader.bat`)
+### Optional: Pre-Build Full Pipeline Cache Before Playing (`pipeline-prepare.bat` / `warm-shader.bat`)
 
-After updating your GPU driver, clearing your driver shader cache, or updating/relinking `totk.exe`, you can pre-warm all ~29,000 prepared GPL stage libraries and compute pipelines into your GPU driver's disk cache before launching the game (takes ~15–20 seconds, without re-translating shaders):
+After updating your GPU driver, clearing `pipeline-cache.bin`, or updating/relinking `totk.exe`, you can build a **full** `pipeline-cache.bin` containing all recorded pipelines (`pipeline-keys.bin`) plus all ~29,239 prepared GPL stage libraries and compute pipelines before launching the game (~15–20 seconds, reducing first-hit library load from `~5–8 ms` to `~0.2–0.3 ms` in-memory):
 
-1. Download [`warm-shader.bat`](warm-shader.bat) from this repository and place it in your TotK Recomp install folder (next to `totk.exe` and `shader-prepared.bin`).
-2. Double-click `warm-shader.bat` (or run `totk.exe --warm-shaders` from a terminal).
-3. Wait until it finishes (`[DONE]`), then launch `totk.exe` normally. You do not need to run it before every session—only after a GPU driver update, driver cache wipe, or `totk.exe` update.
+1. Download [`pipeline-prepare.bat`](pipeline-prepare.bat) from this repository and place it in your TotK Recomp install folder (next to `totk.exe` and `shader-prepared.bin`).
+2. Double-click `pipeline-prepare.bat` (or run `totk.exe --prepare-pipelines` from a terminal).
+3. Wait until it finishes (`[DONE]`), then launch `totk.exe` normally. If you only want to warm the GPU driver disk cache without growing `pipeline-cache.bin`, use [`warm-shader.bat`](warm-shader.bat) (`totk.exe --warm-shaders`) instead.
 
 ## Credits
 
