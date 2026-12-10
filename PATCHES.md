@@ -1,4 +1,4 @@
-# Upstream Attribution & Patch Notes (`0.5.10+a08476d1`)
+# Upstream Attribution & Patch Notes (`0.5.11+a08476d1`)
 
 ## Original Source & Licensing
 
@@ -200,6 +200,15 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **PC button prompts & launcher polish (`#1516`):** PC button prompts follow quoted, prefixed, and BOM keyboard bindings; installer and `recomplauncher.json` updates.
   - **Optional performance experiment switches (`task/round1204`, `docs/performance.md`):** Six group switches (`TOTK_DRAW_MEMO`, `TOTK_USNAP_FAST`, `TOTK_PIPE_KEEP`, `TOTK_PROG_TRIM`, `TOTK_BIND_FAST`, `TOTK_REC_COPY`), off by default, plus `task/maincopy` / `task/endhand` / `task/kwork` recording optimizations.
 - **Fork Patches Preserved & Refined:** All fork fixes (`#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0` default, `replay_workers = auto`, `fast_load = 0`, pre-warmed `totk_xlate`, dedicated urgent GPL workers + `lib_cv`, 4 MiB ASTC/deswizzle `SCR_SLAB` chunking, and `TOTK_LIB_PREBUILD_KEEP = 0` fast boot) remain intact, including `OP_CALL` propagation for async program tracking in `copy_finish()`. Tightened `pipe_skip = any` 3D geometry wait budget (`def_geom`) from `12 / 8 / 4 ms` to `3 / 3 / 2 ms` (and full-screen `def_full` to `12 ms`) so uncached geometry GPL builds hand off to background workers instead of stalling 30–50 fps frames by 11–13 ms.
+
+### 22. Hybrid CPU P-Core Replay Workers, IDLE Background Builds & Full `--prepare-pipelines` (`0.5.11`)
+- **Files:** `runtime/vk_exec.c`, `runtime/vk_pipeline.c`, `runtime/vk_exec_draw.c`, `runtime/main.c`, `pipeline-prepare.bat`, `warm-shader.bat`, `tools/generate_balanced_lod.py`, `README.md`
+- **Fix:**
+  - **Hybrid CPU P-core affinity for chunked replay workers (`runtime/vk_exec.c`):** Call `perf_core_thread(PCORE_REPLAY)` inside `rec_main()` so all `replay_workers` chunk-recording threads prefer P-cores on Intel hybrid CPUs instead of getting bounced onto slower E-cores under heavy draw-call loads.
+  - **Throttle non-urgent background optimised pipeline builds (`runtime/vk_pipeline.c`):** Cap concurrent `A.low` monolithic rebuilds to `1` thread at `PLAT_PRIO_IDLE` during gameplay (raising to `NORMAL` immediately on `promote()`), preventing background compiles from starving `replay` or contending on the driver pipeline cache lock after fast-links.
+  - **Prevent brief black-surface skips (`runtime/vk_exec_draw.c`):** Tune `pipe_skip = any` default `def_geom` wait budget to `8 ms` (`<= 50 fps`) / `5 ms` (`60+ fps`), eliminating brief black-surface timeouts on GBuffer/geometry draws while staying well within frame budget.
+  - **Offline full pipeline cache builder (`--prepare-pipelines`, `pipeline-prepare.bat`, `warm-shader.bat`):** Add `totk.exe --prepare-pipelines` to rebuild all recorded `pipeline-keys.bin` graphics pipelines, prebuild the 257 compute pipelines, build all ~29,239 prepared GPL stage libraries directly into `P.cache`, and save a full `pipeline-cache.bin` (reducing in-play first-hit stage library loads from `~5–7 ms` to `~0.2–0.3 ms` in RAM).
+  - **LOD generator `--preset switch2` (`tools/generate_balanced_lod.py`):** Add optional Switch 2 Edition-style draw-distance preset alongside `balanced`.
 
 ---
 
