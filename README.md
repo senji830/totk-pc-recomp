@@ -4,9 +4,17 @@
 > **Patched Community Fork of [valentderah/totk-pc-recomp](https://github.com/valentderah/totk-pc-recomp)**
 >
 > - **Original Author & Upstream Repository:** Valiantsin Dzerakh ([@valentderah](https://github.com/valentderah)) — https://github.com/valentderah/totk-pc-recomp
-> - **Base Upstream Version & Commit:** `0.5.2` ([`a08476d1`](https://github.com/valentderah/totk-pc-recomp/commit/a08476d1))
+> - **Base Upstream Version & Commit:** `0.5.3` ([`63570a36`](https://github.com/valentderah/totk-pc-recomp/commit/63570a36))
 > - **Original License & Credits:** Preserved intact under the original [MIT License](LICENSE) (`Copyright (c) 2026 Valiantsin Dzerakh`) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (crediting LAS Recomp, MacNativeGames, d2r-mobile, nxnative, SavageWindRecomp, Ryujinx, deko3d, hactool, RenoDX, SDL 3, Dear ImGui, AMD FidelityFX, VMA, libopus, libvpx, Zstandard, and all other upstream contributors).
-> - **Patches Included in This Fork:** See [PATCHES.md](PATCHES.md) for all runtime bug fixes and smoothness improvements layered on top of upstream `0.5.2` (including `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `replay_workers=auto`, chunked-replay fixes, `fast_load`, pre-warmed `totk_xlate` children, dedicated urgent GPL library workers, 4 MiB ASTC/deswizzle scratch chunking, and FPS-aware `pipe_skip=any` wait budgets).
+> - **Patches Included in This Fork:** See [PATCHES.md](PATCHES.md) for all runtime bug fixes and smoothness improvements layered on top of upstream `0.5.3` (including `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `replay_workers=auto`, P-core chunked-replay workers, `fast_load`, pre-warmed `totk_xlate` children, `--prepare-pipelines`, dedicated urgent GPL library workers, 4 MiB ASTC/deswizzle scratch chunking, and FPS-aware `pipe_skip=any` wait budgets).
+
+<p>
+  <a href="../../releases/latest">Download</a> ·
+  <a href="#installing">Installation Guide</a> ·
+  <a href="https://discord.gg/nrUt2wD8Qv">Discord</a> ·
+  <a href="https://recomplauncher.com/game/totk-pc-recomp">Get in RecompLauncher</a> ·
+  <a href="https://www.donationalerts.com/r/valentderah">Support Upstream</a>
+</p>
 
 **TotK Recomp** is a static recompilation of *The Legend of Zelda: Tears of the Kingdom* (Nintendo Switch, 2023) into a native x86-64 application for Windows and Linux ([docs/architecture.md](docs/architecture.md)).
 
@@ -58,7 +66,7 @@ Report problems as issues, following [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Languages
 
 The game keeps the text and voices of every language it shipped with. The port's own setup and in-game menu (F1) come
-in these; both follow the Windows display language, and the menu has its own choice on its Menu tab. A Traditional
+in these; both follow the Windows display language, and you can change the menu language on the Game tab. A Traditional
 Chinese Windows gets the Simplified Chinese setup and menu.
 
 | Language | Setup | In-game menu |
@@ -79,10 +87,6 @@ Chinese Windows gets the Simplified Chinese setup and menu.
 Spotted a clumsy phrase, or want your language added? The setup texts are in `installer/text/<language>.json`, the
 menu texts in `runtime/ui_text.c`; open an issue or a pull request ([CONTRIBUTING.md](CONTRIBUTING.md)). Fixes from
 native speakers are welcome.
-
-## Planned
-
-- VRR
 
 ## Installing
 
@@ -107,7 +111,9 @@ Requirements: as on Windows, plus Linux 6.7 or later and glibc 2.34 or later (Ub
 3. Pick your game files, the language and an install folder, and press *Start*.
 4. Play `totk` from the install folder.
 
-To update, run a newer setup on the same folder; saves and settings are kept. Settings are in the in-game menu and in `totk.ini` ([totk.ini.example](totk.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md).
+The installed game checks GitHub Releases at startup. Click the notification or open **Game → Updates** to see release notes and choose Stable or Preview. Save your game before selecting **Update**. The game closes after the download and Setup starts it again after a successful update. You can also run a newer setup on the same folder. Saves and settings are kept.
+
+Settings are in the in-game menu and in `totk.ini` ([totk.ini.example](totk.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md).
 
 ### Optional: Balanced Extended LOD Mod (Zero Game Assets Generator)
 

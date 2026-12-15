@@ -1,11 +1,11 @@
-# Upstream Attribution & Patch Notes (`0.5.11+a08476d1`)
+# Upstream Attribution & Patch Notes (`0.5.12+63570a36`)
 
 ## Original Source & Licensing
 
 All original TotK Recomp code, architecture, lifter, runtime, installer, and documentation belong to **Valiantsin Dzerakh** ([@valentderah](https://github.com/valentderah)) and upstream contributors:
 
 - **Original Repository:** https://github.com/valentderah/totk-pc-recomp
-- **Base Release / Commit:** `0.5.2` (`a08476d1`, synced from upstream `v0.5.2` release)
+- **Base Release / Commit:** `0.5.3` (`63570a36`, synced from upstream `v0.5.3` release)
 - **License:** [MIT License](LICENSE) — `Copyright (c) 2026 Valiantsin Dzerakh` (preserved unmodified)
 - **Third-Party Code & Bundled Toolchain Licenses:** Preserved unmodified in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the release `licenses/` directory, including:
   - [LAS Recomp](https://github.com/peiikai/LASRecomp) (MIT)
@@ -209,6 +209,17 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Prevent brief black-surface skips (`runtime/vk_exec_draw.c`):** Tune `pipe_skip = any` default `def_geom` wait budget to `8 ms` (`<= 50 fps`) / `5 ms` (`60+ fps`), eliminating brief black-surface timeouts on GBuffer/geometry draws while staying well within frame budget.
   - **Offline full pipeline cache builder (`--prepare-pipelines`, `pipeline-prepare.bat`, `warm-shader.bat`):** Add `totk.exe --prepare-pipelines` to rebuild all recorded `pipeline-keys.bin` graphics pipelines, prebuild the 257 compute pipelines, build all ~29,239 prepared GPL stage libraries directly into `P.cache`, and save a full `pipeline-cache.bin` (reducing in-play first-hit stage library loads from `~5–7 ms` to `~0.2–0.3 ms` in RAM).
   - **LOD generator `--preset switch2` (`tools/generate_balanced_lod.py`):** Add optional Switch 2 Edition-style draw-distance preset alongside `balanced`.
+
+### 23. Upstream `0.5.3` (`63570a36`) Sync (`0.5.12`)
+- **Files:** Upstream `v0.5.3` merge (`63570a36`, 203 commits on top of `0.5.2`) + clean conflict resolution across `README.md`, `VERSION`, `recomp/patches-v143.txt`, `runtime/cfg.c`, `runtime/frame_rate.c`, `runtime/main.c`, `runtime/romfs.c`, `runtime/vk_astc.c`, `runtime/vk_exec_draw.c`, and `runtime/vk_pipeline.c`
+- **Upstream `0.5.3` Highlights Included:**
+  - **Native Draw Distance scaling (`TOTK_DRAW_DISTANCE`):** Scales static actor radii in `ActorInfo.Product.*.rstbl.byml.zs` and widens the LOD middle band in `Pack/ResidentCommon.pack.zs`, automatically growing the actor heap when enabled.
+  - **Monitor-locked frame pacing (`runtime/frame_rate.c`):** Exact pacing for 59.94 / 119.88 Hz monitors (e.g., 29.97 / 59.94 Hz) to prevent periodic 16.7 s cadence drops, integrated with `fast_load`.
+  - **ASTC scratch banding (`TOTK_ASTC_BAND`, `runtime/vk_astc.c`):** Splits large ASTC decode regions into <= 20 MiB scratch bands while preserving our fork's direct device-local `vk_astc_record_ex` zero-copy path and 4 MiB chunking.
+  - **Horse spur recovery chime fix (`TOTK_HORSE_SPUR_CHIME_FIX`, `#939`)** and optional **Exit to Desktop** in-game button (`TOTK_EXIT_BUTTONS`).
+  - **Push texture-check fast path (`runtime/vk_exec_draw.c`):** Faster per-submission descriptor validation (`tp_fill`), integrated with `feedback_r32_copy` and `def_geom` 8/5 ms budgets.
+  - **Lifter, runtime, audio, UI, and crash-diagnostic updates:** All 203 upstream commits from `v0.5.2` to `v0.5.3`, including `--probe-crash-host` and `--probe-crash-race`.
+- **Fork Patches Preserved:** All fork fixes (`#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0`, `replay_workers = auto`, P-core `rec_main` workers, `A.low` 1-thread IDLE cap, `def_geom` 8/5 ms, `fast_load`, pre-warmed `totk_xlate`, `--prepare-pipelines`, `TOTK_LIB_PREBUILD_KEEP = 0`, menu-preferred quiet autosave, and 4 MiB ASTC/deswizzle chunking) remain intact and verified.
 
 ---
 
