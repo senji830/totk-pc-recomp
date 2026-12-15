@@ -102,16 +102,6 @@ Requirements: Windows 10 or later, an x86-64 CPU with SSE4.2 (AVX2/FMA machines 
    in the menu, pick *AMD FSR 4* as the *3D scene upscaler*.
 4. Play `totk.exe` from the install folder.
 
-### Linux
-
-Requirements: as on Windows, plus Linux 6.7 or later and glibc 2.34 or later (Ubuntu 22.04, Debian 12, Fedora 35, SteamOS 3).
-
-1. Download `TotK-Setup-x86_64.AppImage` from [Releases](../../releases/latest), or build it ([docs/installer.md](docs/installer.md), "Linux release").
-2. Make it executable (`chmod +x TotK-Setup-x86_64.AppImage`) and start it. On a Steam Deck, do this in Desktop Mode.
-3. Pick your game files, the language and an install folder, and press *Start*.
-4. Play `totk` from the install folder.
-
-The installed game checks GitHub Releases at startup. Click the notification or open **Game → Updates** to see release notes and choose Stable or Preview. Save your game before selecting **Update**. The game closes after the download and Setup starts it again after a successful update. You can also run a newer setup on the same folder. Saves and settings are kept.
 
 Settings are in the in-game menu and in `totk.ini` ([totk.ini.example](totk.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md).
 
