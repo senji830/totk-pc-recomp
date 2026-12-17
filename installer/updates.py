@@ -12,7 +12,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-REPO = 'valentderah/totk-pc-recomp'
+REPO = 'senji830/totk-pc-recomp'
 WIN = os.name == 'nt'
 
 
