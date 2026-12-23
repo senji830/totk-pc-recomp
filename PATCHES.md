@@ -1,11 +1,11 @@
-# Upstream Attribution & Patch Notes (`0.5.12+63570a36`)
+# Upstream Attribution & Patch Notes (`0.5.13+9cca9c9a`)
 
 ## Original Source & Licensing
 
 All original TotK Recomp code, architecture, lifter, runtime, installer, and documentation belong to **Valiantsin Dzerakh** ([@valentderah](https://github.com/valentderah)) and upstream contributors:
 
 - **Original Repository:** https://github.com/valentderah/totk-pc-recomp
-- **Base Release / Commit:** `0.5.3` (`63570a36`, synced from upstream `v0.5.3` release)
+- **Base Release / Commit:** `0.5.4` (`9cca9c9a`, synced from upstream `v0.5.4` release)
 - **License:** [MIT License](LICENSE) — `Copyright (c) 2026 Valiantsin Dzerakh` (preserved unmodified)
 - **Third-Party Code & Bundled Toolchain Licenses:** Preserved unmodified in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the release `licenses/` directory, including:
   - [LAS Recomp](https://github.com/peiikai/LASRecomp) (MIT)
@@ -220,6 +220,16 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Push texture-check fast path (`runtime/vk_exec_draw.c`):** Faster per-submission descriptor validation (`tp_fill`), integrated with `feedback_r32_copy` and `def_geom` 8/5 ms budgets.
   - **Lifter, runtime, audio, UI, and crash-diagnostic updates:** All 203 upstream commits from `v0.5.2` to `v0.5.3`, including `--probe-crash-host` and `--probe-crash-race`.
 - **Fork Patches Preserved:** All fork fixes (`#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0`, `replay_workers = auto`, P-core `rec_main` workers, `A.low` 1-thread IDLE cap, `def_geom` 8/5 ms, `fast_load`, pre-warmed `totk_xlate`, `--prepare-pipelines`, `TOTK_LIB_PREBUILD_KEEP = 0`, menu-preferred quiet autosave, and 4 MiB ASTC/deswizzle chunking) remain intact and verified.
+
+### 24. Upstream `0.5.4` (`9cca9c9a`) Sync (`0.5.13`)
+- **Files:** Upstream `v0.5.4` merge (`9cca9c9a`, 162 commits on top of `0.5.3`) + clean conflict resolution across `README.md`, `VERSION`, `runtime/cfg.c`, `runtime/frame_rate.c`, `runtime/gfx_present.c`, `runtime/vk.h`, `runtime/vk_exec_draw.c`, `runtime/vk_texture.c`, and `totk.ini.example`
+- **Upstream `0.5.4` Highlights Included:**
+  - **Sun shadow cascade blending (`#2019`) & inventory icon target reuse (`#368`, `TOTK_PIPE_ICON_WAIT`):** Blends the first two sun shadow cascades to reduce the moving dark band, keeps inventory icons complete when colour targets are reused, and integrates `inherit_released` with our fork's `wr_seq`/`prev_wr_seq` alias tracking.
+  - **Async flip ring buffer & frame-generation pacing (`TOTK_FG_ASYNC_FLIP`):** Decouples frame-generation flip pacing from present blit submission using a ring buffer (`MAX_FLIPS`) while keeping `g_last_flip_ns` intact.
+  - **Frame cap lock within 1% of refresh divisor (`#1853`) & opt-in 30 Hz cubemap/IBL divider (`TOTK_CUBEMAP_DIV`):** Integrated with `fast_load` inside `target_hz()`.
+  - **Per-draw replay efficiency & batched occlusion queries (`TOTK_OQ_BATCH`):** Reduces per-draw feedback, `c0_info`, and ring-prefetch overhead, adds `stencil_writes_face()` alongside `feedback_r32_copy`, and batches occlusion query readbacks.
+  - **Stability & platform improvements:** Two-stage texture OOM fallback (`vk_texture_image_fallback`, keeping `vk_headroom_hint`), DLSS LOD bias (`#2013`), FSR 3.1/4 fixes, live button prompts & auto prompt selection, optional L3+R3 overlay shortcut toggle, and Qualcomm/Intel/AMD driver fixes.
+- **Fork Patches Preserved:** All fork fixes (including `senji830/totk-pc-recomp` in-game updater, `pipe_skip = any` default, `feedback_r32_copy`, `water_lod_fix`, `shadow_lod_fix`, `fast_load`, P-core `rec_main` workers, `A.low` 1-thread IDLE cap, `def_geom` 8/5 ms, `--prepare-pipelines`, `TOTK_LIB_PREBUILD_KEEP = 0`, menu-preferred quiet autosave, and 4 MiB ASTC/deswizzle chunking) remain intact.
 
 ---
 
