@@ -57,8 +57,8 @@ typedef struct {
     // sets[] whose init runs at start (plugin_init.c); a refused one is a code module it cannot run (code).
     int nplugins, plugin_hooks;             // built plugins and their hooks
     uint32_t plugin_keys[4], plugin_contents[4];   // their file and content hashes, for plugins.stale
-    char plugin_file[64];                   // the first plugin's file name
-    char plugin_note[256];                  // why the build refused a plugin ("" none)
+    char plugin_file[64];                   // file name of the plugin that plugin_note describes
+    char plugin_note[256];                  // first nonempty reason the build gave for refusing a plugin ("" none)
     char plugin_off[256];                   // why its plugin stays off this run: its start differed from the build
 } ModInfo;
 
@@ -109,6 +109,9 @@ long mods_exefs_data(const ModInfo *m, uint64_t base, uint64_t size, uint64_t co
 // fresh scan at the next mods_scan.
 void mods_probe_cache(const char *status, const char *data);
 void mods_rescan(void);
+// Scan enabled mods' RomFS folders for overlapping relative paths and populate MOD_PART_FILES conflicts (used by
+// --config, where romfs.c does not run). Safe to call again after mods_rescan + mods_scan.
+void mods_scan_romfs_conflicts(void);
 // The ExeFS patch files of the enabled mods that the build lacks, their FNV-1a mixed into *key (cheats.c starts the
 // rebuild for them).
 int mods_exefs_pending(uint32_t *key);

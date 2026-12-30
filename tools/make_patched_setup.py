@@ -73,7 +73,7 @@ def main():
     ap.add_argument('--base', type=Path, required=True, help='existing TotK-Setup-0.5.0-windows folder (pinned toolchain/deps)')
     ap.add_argument('--gen', type=Path, required=True, help='directory holding layout.h and layout.json (read-only)')
     ap.add_argument('--out', type=Path, required=True, help='output patched setup folder (replaced)')
-    ap.add_argument('--version-str', default='0.5.13+9cca9c9a', help='VERSION string written to the release folder')
+    ap.add_argument('--version-str', default='0.6.0+e7996d73', help='VERSION string written to the release folder')
     ap.add_argument('--zip', type=Path, help='optional output zip path')
     args = ap.parse_args()
 
@@ -132,14 +132,8 @@ def main():
 
         verify_symbols(rt, llvm)
 
-        # 3. Copy runtime headers, .inc, .ico, and INSTALL_SIDE sources from this patched repo
-        for p in sorted((ROOT / 'runtime').rglob('*')):
-            if p.suffix in make_release.RUNTIME_SUFFIXES and p.is_file():
-                rel = p.relative_to(ROOT / 'runtime')
-                (rt / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(p, rt / rel)
-        for name in sorted(build_game.INSTALL_SIDE):
-            shutil.copy2(ROOT / 'runtime' / name, rt / name)
+        # 3. Copy runtime headers, .inc, .ico, CONFIG_SOURCE, and INSTALL_SIDE sources from this patched repo
+        make_release.copy_runtime_sources(rt)
 
         # 4. Copy recomp/, tools/, installer/, notices, totk.ini.example, VERSION from this patched repo
         copy_tree(ROOT / 'recomp', out / 'recomp', lambda r: not r.endswith(('.py', '.txt')) or '__pycache__' in r)

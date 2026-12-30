@@ -4,9 +4,9 @@
 > **Patched Community Fork of [valentderah/totk-pc-recomp](https://github.com/valentderah/totk-pc-recomp)**
 >
 > - **Original Author & Upstream Repository:** Valiantsin Dzerakh ([@valentderah](https://github.com/valentderah)) — https://github.com/valentderah/totk-pc-recomp
-> - **Base Upstream Version & Commit:** `0.5.4` ([`9cca9c9a`](https://github.com/valentderah/totk-pc-recomp/commit/9cca9c9a))
+> - **Base Upstream Version & Commit:** `0.6.0-rc3` ([`e7996d73`](https://github.com/valentderah/totk-pc-recomp/commit/e7996d73))
 > - **Original License & Credits:** Preserved intact under the original [MIT License](LICENSE) (`Copyright (c) 2026 Valiantsin Dzerakh`) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (crediting LAS Recomp, MacNativeGames, d2r-mobile, nxnative, SavageWindRecomp, Ryujinx, deko3d, hactool, RenoDX, SDL 3, Dear ImGui, AMD FidelityFX, VMA, libopus, libvpx, Zstandard, and all other upstream contributors).
-> - **Patches Included in This Fork:** See [PATCHES.md](PATCHES.md) for all runtime bug fixes and smoothness improvements layered on top of upstream `0.5.4` (including `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `replay_workers=auto`, P-core chunked-replay workers, `fast_load`, pre-warmed `totk_xlate` children, `--prepare-pipelines`, dedicated urgent GPL library workers, 4 MiB ASTC/deswizzle scratch chunking, and FPS-aware `pipe_skip=any` wait budgets).
+> - **Patches Included in This Fork:** See [PATCHES.md](PATCHES.md) for all runtime bug fixes and smoothness improvements layered on top of upstream `0.6.0-rc3` (including `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `replay_workers=auto`, P-core chunked-replay workers, `fast_load`, pre-warmed `totk_xlate` children, `--prepare-pipelines`, dedicated urgent GPL library workers, 4 MiB ASTC/deswizzle scratch chunking, and upstream `pipe_skip=fullscreen` default with optional FPS-aware `pipe_skip=any` wait budgets).
 
 <p>
   <a href="../../releases/latest">Download</a> ·
@@ -19,7 +19,7 @@
 **TotK Recomp** is a static recompilation of *The Legend of Zelda: Tears of the Kingdom* (Nintendo Switch, 2023) into a native x86-64 application for Windows and Linux ([docs/architecture.md](docs/architecture.md)).
 
 > [!IMPORTANT]
-> **No game files are included.** You need your own legally obtained copy of *Tears of the Kingdom*, dumped from your own console: the base game and the 1.1.0, 1.2.1 or 1.4.3 update. Instructions for obtaining those files will not be provided.
+> **No game files are included.** You need your own legally obtained copy of *Tears of the Kingdom*, dumped from your own console: the base game and the 1.1.0, 1.1.1, 1.2.1 or 1.4.3 update. Instructions for obtaining those files will not be provided.
 >
 > The game is built from your files on your machine, so the result contains the game. It is for your own use. Do not share it.
 
@@ -32,7 +32,7 @@ Report problems as issues, following [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Features
 
 - Native code, not emulation
-- Game updates 1.1.0, 1.2.1 and 1.4.3; 1.2.1 and 1.4.3 saves carry over between them
+- Game updates 1.1.0, 1.1.1, 1.2.1 and 1.4.3; 1.2.1 and 1.4.3 saves carry over between them
 - Takes NSP and XCI game files, and compressed NSZ and XCZ as they are: the setup unpacks them itself
 - 60 fps by default; up to 144 fps or the monitor's refresh rate (experimental)
 - Custom resolutions (1080p, 2k...), supersampling and AMD FSR 1 upscaling
@@ -49,7 +49,7 @@ Report problems as issues, following [CONTRIBUTING.md](CONTRIBUTING.md).
   handhelds), 3:2 (Surface, Framework), 4:3 (iPads, CRT monitors) and phones (19.5:9, 20:9) for streaming; on shapes
   narrower than 16:9 the view can keep the 16:9 width (`vert_plus`, off by default)
 - Anisotropic texture filtering up to 16x, for sharp ground into the distance
-- In-game settings menu (F1) and performance overlay (F10)
+- Settings menu in-game (`F1`) and before launch (`totk-config.exe` / `totk --config`), with search (`Ctrl+F` or `ZL` with on-screen keyboard) and per-section reset; performance overlay (`F10`)
 - Play time across runs on the Game tab of the settings menu, kept in `playtime.txt` next to the saves
 - Discord Rich Presence ("Playing TotK Recomp" with the play time), off by default, own application id supported
 - Setup in 12 languages, in-game menu in 12 ([Languages](#languages))
@@ -103,7 +103,7 @@ Requirements: Windows 10 or later, an x86-64 CPU with SSE4.2 (AVX2/FMA machines 
 4. Play `totk.exe` from the install folder.
 
 
-Settings are in the in-game menu and in `totk.ini` ([totk.ini.example](totk.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md).
+Settings are in `totk-config.exe` (`totk --config`), in the in-game menu (`F1`), and in `totk.ini` ([totk.ini.example](totk.ini.example) lists every key). Controls: [docs/controls.md](docs/controls.md).
 
 ### Optional: Balanced Extended LOD Mod (Zero Game Assets Generator)
 

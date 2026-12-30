@@ -1,11 +1,11 @@
-# Upstream Attribution & Patch Notes (`0.5.13+9cca9c9a`)
+# Upstream Attribution & Patch Notes (`0.6.0+e7996d73`)
 
 ## Original Source & Licensing
 
 All original TotK Recomp code, architecture, lifter, runtime, installer, and documentation belong to **Valiantsin Dzerakh** ([@valentderah](https://github.com/valentderah)) and upstream contributors:
 
 - **Original Repository:** https://github.com/valentderah/totk-pc-recomp
-- **Base Release / Commit:** `0.5.4` (`9cca9c9a`, synced from upstream `v0.5.4` release)
+- **Base Release / Commit:** `0.6.0-rc3` (`e7996d73`, synced from upstream `v0.6.0-rc3` release)
 - **License:** [MIT License](LICENSE) — `Copyright (c) 2026 Valiantsin Dzerakh` (preserved unmodified)
 - **Third-Party Code & Bundled Toolchain Licenses:** Preserved unmodified in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the release `licenses/` directory, including:
   - [LAS Recomp](https://github.com/peiikai/LASRecomp) (MIT)
@@ -230,6 +230,15 @@ All original TotK Recomp code, architecture, lifter, runtime, installer, and doc
   - **Per-draw replay efficiency & batched occlusion queries (`TOTK_OQ_BATCH`):** Reduces per-draw feedback, `c0_info`, and ring-prefetch overhead, adds `stencil_writes_face()` alongside `feedback_r32_copy`, and batches occlusion query readbacks.
   - **Stability & platform improvements:** Two-stage texture OOM fallback (`vk_texture_image_fallback`, keeping `vk_headroom_hint`), DLSS LOD bias (`#2013`), FSR 3.1/4 fixes, live button prompts & auto prompt selection, optional L3+R3 overlay shortcut toggle, and Qualcomm/Intel/AMD driver fixes.
 - **Fork Patches Preserved:** All fork fixes (including `senji830/totk-pc-recomp` in-game updater, `pipe_skip = any` default, `feedback_r32_copy`, `water_lod_fix`, `shadow_lod_fix`, `fast_load`, P-core `rec_main` workers, `A.low` 1-thread IDLE cap, `def_geom` 8/5 ms, `--prepare-pipelines`, `TOTK_LIB_PREBUILD_KEEP = 0`, menu-preferred quiet autosave, and 4 MiB ASTC/deswizzle chunking) remain intact.
+
+### 25. Upstream `0.6.0-rc3` (`e7996d73`) Sync & `pipe_skip = fullscreen` Default (`0.6.0`)
+- **Files:** Upstream `v0.6.0-rc3` merge (`e7996d73`, 347 commits on top of `0.5.4`) + clean conflict resolution across `VERSION`, `runtime/cfg.c`, `runtime/frame_rate.c`, `runtime/gfx_present.c`, `runtime/ui/menu.cpp`, `runtime/ui/tab_advanced.cpp`, `runtime/vk_exec.c`, `runtime/vk_exec.h`, `runtime/vk_exec_draw.c`, `runtime/vk_headroom.c`, `runtime/vk_memory.c`, `runtime/vk_pipeline.c`, `runtime/vk_texture.c`, `totk.ini.example`, and `tools/make_patched_setup.py`
+- **Upstream `0.6.0-rc3` Highlights Included:**
+  - **Achievements, statistics, RomFS icons & unlock sounds (`#732`, `#1795`)** plus **1.1.1 game version support** (`recomp/patches-v111.txt`).
+  - **Frame generation beside DLSS**, **DAG-layered G-buffer floor decals & narrowed colour feedback barriers (`TOTK_FEEDBACK_SPLIT`, `TOTK_FEEDBACK_NARROW`, `TOTK_FEEDBACK_DEPTH_FIRST`, `TOTK_FEEDBACK_BOUNDS`)**, **LOAD_OP_CLEAR** pass clears (safely reset to `LOAD_OP_LOAD` on `vk_exec_pass_resume`), **packed single-set optimized GPL pipelines** (`build_optimized` alongside `lib_worker`), **opt-in sparse VRAM mirrors**, **streaming-target 120 ms sawtooth fix & DCC preservation**, and **staging recycle drain** in `vk_oom_release`.
+  - **Unified live prompt icons** (Steam Deck / Steam Controller / binding-aware diamond), **Startup monitor selector**, **remappable menu & performance overlay shortcuts**, modular F1 menu tabs (`tab_controls.cpp`, `tab_advanced.cpp` with `replay_workers = auto`), and **upstream split swapchain lifetime lock (`g_sc_life`)** with Reflex mode-0 stall fix (preserving our `TOTK_FRAME_QUEUE` Reflex `minIntervalUs = 0` fix).
+- **Default Setting Change:** Restored `pipe_skip` default to **`fullscreen`** (matching upstream `0.6.0-rc3`, instead of overriding it to `any`), while retaining our fork's FPS-aware `pipe_skip = any` wait budgets if explicitly chosen.
+- **Fork Patches Preserved:** All fork fixes (`senji830/totk-pc-recomp` in-game updater, `#1064`, `#530`/`#1134`, `#681`, `#938`, Reflex + `frame_queue=1`, `water_lod_fix`, `shadow_lod_fix`, `feedback_r32_copy`, `realtime` steady-FPS step snap, `replay_async = 0`, `replay_workers = auto`, P-core `rec_main` workers, `A.low` 1-thread IDLE cap, `fast_load`, pre-warmed `totk_xlate`, `--prepare-pipelines`, `TOTK_LIB_PREBUILD_KEEP = 0`, menu-preferred quiet autosave, and 4 MiB ASTC/deswizzle chunking) remain intact and verified.
 
 ---
 
